@@ -107,6 +107,6 @@ class MixologistTest {
     }
 
     private static Tobacco tobacco(long id, String name) {
-        return new Tobacco(id, name, "Brand", "", null, 3, 1, 0, 0, name, null, null, null, null, true, false);
+        return new Tobacco(id, name, "Brand", "", null, 3, 1, 0, 0, name, null, null, null, null, true);
     }
 }

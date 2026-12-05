@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.hookahmixer.catalog.Tobacco;
+import com.hookahmixer.catalog.TobaccoRepository;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -66,13 +67,11 @@ public class SavedMixRepository {
                 .list()
                 .forEach(mix -> mixes.put(mix.id(), mix));
         jdbc.sql("""
-                        SELECT t.*, c.saved_mix_id, c.percent,
-                               EXISTS (SELECT 1 FROM shelf_item s WHERE s.tobacco_id = t.id AND s.shelf = 'MAIN') AS on_main,
-                               EXISTS (SELECT 1 FROM shelf_item s WHERE s.tobacco_id = t.id AND s.shelf = 'EXPERIMENT') AS on_experiment
+                        SELECT %s, c.saved_mix_id, c.percent
                         FROM saved_mix_component c
                         JOIN tobacco t ON t.id = c.tobacco_id
                         ORDER BY c.percent DESC, t.name
-                        """)
+                        """.formatted(TobaccoRepository.COLUMNS))
                 .query((row, number) -> {
                     mixes.get(row.getLong("saved_mix_id")).components()
                             .add(new Mix.Component(TOBACCO.mapRow(row, number), row.getInt("percent")));

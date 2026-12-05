@@ -81,7 +81,7 @@ public class MixController {
         // ordered by id so that the same sets always give the same prompt, which keeps the cache
         Map<Long, Tobacco> byId = new TreeMap<>();
         if (request.home()) {
-            repository.findOnShelves(List.of(Shelf.MAIN)).forEach(t -> byId.put(t.id(), t));
+            repository.findOnShelf(Shelf.MAIN).forEach(t -> byId.put(t.id(), t));
         }
         if (request.slotId() != null) {
             repository.findInSlot(request.slotId()).forEach(t -> byId.put(t.id(), t));

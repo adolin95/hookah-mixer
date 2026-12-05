@@ -10,22 +10,22 @@ if (Test-Path $pidFile) {
 # the application may also have been started by hand
 Get-NetTCPConnection -LocalPort 8090 -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-Write-Host 'Приложение остановлено'
+Write-Host 'Застосунок зупинено'
 
 docker info *> $null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host 'Docker Desktop уже выключен'
+    Write-Host 'Docker Desktop уже вимкнено'
     exit 0
 }
 
 # stop, not down: the container and the catalogue in it are kept
 docker compose stop
-Write-Host 'База остановлена, данные сохранены'
+Write-Host 'Базу зупинено, дані збережено'
 
 $others = docker ps --format '{{.Names}}'
 if ($others) {
-    Write-Host "Docker Desktop оставлен включённым, в нём работают: $($others -join ', ')"
+    Write-Host "Docker Desktop залишено ввімкненим, у ньому працюють: $($others -join ', ')"
 } else {
     docker desktop stop *> $null
-    Write-Host 'Docker Desktop выключен'
+    Write-Host 'Docker Desktop вимкнено'
 }

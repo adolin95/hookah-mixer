@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -18,12 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class TobaccoRepository {
 
-    private static final String SELECT = """
-            SELECT t.*,
-                   EXISTS (SELECT 1 FROM shelf_item s WHERE s.tobacco_id = t.id AND s.shelf = 'MAIN') AS on_main,
-                   EXISTS (SELECT 1 FROM shelf_item s WHERE s.tobacco_id = t.id AND s.shelf = 'EXPERIMENT') AS on_experiment
-            FROM tobacco t
-            """;
+    /** The columns of Tobacco for a query where the tobacco table is aliased as t. */
+    public static final String COLUMNS =
+            "t.*, EXISTS (SELECT 1 FROM shelf_item s WHERE s.tobacco_id = t.id AND s.shelf = 'MAIN') AS on_main";
+
+    private static final String SELECT = "SELECT " + COLUMNS + " FROM tobacco t ";
 
     private static final Logger log = LoggerFactory.getLogger(TobaccoRepository.class);
 
@@ -46,7 +46,7 @@ public class TobaccoRepository {
                         ORDER BY t.brand, t.name
                         LIMIT :limit OFFSET :offset
                         """)
-                .param("patterns", patterns, java.sql.Types.ARRAY)
+                .param("patterns", patterns, Types.ARRAY)
                 .param("brand", brand)
                 .param("line", line)
                 .param("limit", limit)
@@ -55,16 +55,16 @@ public class TobaccoRepository {
     }
 
     /** Ordered by id so that the same shelf always produces the same prompt (needed for prompt caching). */
-    public List<Tobacco> findOnShelves(Collection<Shelf> shelves) {
+    public List<Tobacco> findOnShelf(Shelf shelf) {
         return jdbc.sql(SELECT + """
-                        WHERE t.id IN (SELECT tobacco_id FROM shelf_item WHERE shelf IN (:shelves))
+                        WHERE t.id IN (SELECT tobacco_id FROM shelf_item WHERE shelf = :shelf)
                         ORDER BY t.id
                         """)
-                .param("shelves", shelves.stream().map(Shelf::name).toList())
+                .param("shelf", shelf.name())
                 .query(Tobacco.class).list();
     }
 
-    /** Ordered by id, like findOnShelves. */
+    /** Ordered by id, like findOnShelf. */
     public List<Tobacco> findInSlot(long slotId) {
         return jdbc.sql(SELECT + """
                         WHERE t.id IN (SELECT tobacco_id FROM experiment_slot_item WHERE slot_id = :slot)
@@ -139,7 +139,7 @@ public class TobaccoRepository {
 
     /** Moves everything that points at the duplicate to the row that is kept, then deletes the duplicate. */
     private void merge(long duplicate, long keep) {
-        var ids = java.util.Map.of("duplicate", duplicate, "keep", keep);
+        var ids = Map.of("duplicate", duplicate, "keep", keep);
         jdbc.sql("""
                         INSERT INTO shelf_item (tobacco_id, shelf, added_at)
                         SELECT :keep, shelf, added_at FROM shelf_item WHERE tobacco_id = :duplicate
@@ -191,7 +191,7 @@ public class TobaccoRepository {
     }
 
     /** The database decides which names mean the same flavour, see flavour_key. The first name and brand are kept. */
-    public void upsert(ScrapedTobacco tobacco) {
+    private void upsert(ScrapedTobacco tobacco) {
         jdbc.sql("""
                         INSERT INTO tobacco (name, brand, source_url, image_url, sweetness, sourness, spiciness, freshness,
                                              notes, strength, heat_resistance, smokiness, description)

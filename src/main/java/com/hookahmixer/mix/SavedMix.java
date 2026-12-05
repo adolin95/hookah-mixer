@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 /**
  * A liked or rejected mix with the guest's note. Its tobaccos carry their current shelf state,
  * so the page can say what is missing at home.
@@ -15,6 +17,7 @@ public record SavedMix(long id, int confidence, Verdict verdict, String note, Of
     public enum Verdict { LIKED, REJECTED }
 
     /** The same tobaccos in other proportions count as the same mix. */
+    @JsonIgnore
     public Set<Long> tobaccoIds() {
         return components.stream().map(component -> component.tobacco().id()).collect(Collectors.toSet());
     }

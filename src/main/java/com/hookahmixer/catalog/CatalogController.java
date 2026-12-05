@@ -43,7 +43,7 @@ public class CatalogController {
 
     @GetMapping("/shelves/{shelf}")
     public List<Tobacco> shelf(@PathVariable Shelf shelf) {
-        return repository.findOnShelves(List.of(shelf));
+        return repository.findOnShelf(shelf);
     }
 
     @PutMapping("/shelves/{shelf}/{tobaccoId}")

@@ -10,7 +10,7 @@ function Test-AppUp {
 }
 
 if (Test-AppUp) {
-    Write-Host "Приложение уже запущено: $url"
+    Write-Host "Застосунок уже працює: $url"
     Start-Process $url
     exit 0
 }
@@ -24,14 +24,14 @@ if ($LASTEXITCODE -ne 0) {
         Start-Sleep -Seconds 3
         docker info *> $null
     } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
-    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop не запустился за 3 минуты' }
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop не запустився за 3 хвилини' }
 }
 
 Write-Host 'Запускаю базу...'
 docker compose up -d --wait
-if ($LASTEXITCODE -ne 0) { throw 'Не удалось запустить Postgres' }
+if ($LASTEXITCODE -ne 0) { throw 'Не вдалося запустити Postgres' }
 
-Write-Host 'Запускаю приложение...'
+Write-Host 'Запускаю застосунок...'
 $app = Start-Process mvn.cmd -ArgumentList '-B', 'spring-boot:run' -WorkingDirectory $PSScriptRoot `
     -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru
 Set-Content $pidFile $app.Id
@@ -40,7 +40,7 @@ $deadline = (Get-Date).AddMinutes(3)
 while (-not (Test-AppUp)) {
     if ($app.HasExited -or (Get-Date) -gt $deadline) {
         Get-Content $log -Tail 30
-        throw "Приложение не запустилось, подробности в $log"
+        throw "Застосунок не запустився, подробиці в $log"
     }
     Start-Sleep -Seconds 2
 }
