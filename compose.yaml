@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: hookah-mixer-postgres
+    environment:
+      POSTGRES_DB: hookah
+      POSTGRES_USER: hookah
+      POSTGRES_PASSWORD: hookah
+    ports:
+      # 5432 is left free for other local projects
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

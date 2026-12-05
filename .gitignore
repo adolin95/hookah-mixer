@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.env
+run.log
+.app.pid
+run.log.err
+backup/

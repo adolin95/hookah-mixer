@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Кальянний міксолог</title>
+    <link rel="icon" href="data:,">
+    <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <div class="title">
+        <h1>Кальянний міксолог</h1>
+        <button id="theme"></button>
+    </div>
+    <nav>
+        <button data-tab="mixes">Мікси</button>
+        <button data-tab="MAIN">Мої смаки</button>
+        <button data-tab="EXPERIMENT">Експерименти</button>
+        <button data-tab="saved">Збережені</button>
+        <button data-tab="rejected">Не підходять</button>
+        <button data-tab="catalog">Каталог</button>
+    </nav>
+</header>
+
+<main>
+    <section id="mixes" hidden>
+        <form id="mix-form">
+            <fieldset>
+                <legend>З чого змішувати</legend>
+                <label><input type="checkbox" name="home" checked> Мої смаки</label>
+                <label>Експеримент: <select name="slot" aria-label="Слот експерименту"><option value="">без експерименту</option></select></label>
+            </fieldset>
+            <label class="strength">Міцність
+                <input type="range" name="strength" min="0" max="100" step="5" value="70">
+                <output id="strength-value">70</output>
+            </label>
+            <input name="wish" aria-label="Побажання" placeholder="Побажання: кисліше, без холоду, з грушею…" maxlength="300">
+            <button class="primary">Запропонувати мікси</button>
+            <button type="button" id="copy-prompt">Скопіювати промпт</button>
+        </form>
+        <p id="mix-message" class="message" role="status"></p>
+        <div id="mix-list"></div>
+    </section>
+
+    <section id="shelf" hidden>
+        <p id="shelf-empty" class="message">Тут поки порожньо. Додай смаки з каталогу.</p>
+        <div id="shelf-list" class="list"></div>
+    </section>
+
+    <section id="experiments" hidden>
+        <p class="message">Слот — набір смаків для експериментів: домашні плюс ті, що принесли друзі чи хочеш спробувати.
+            «Оновити з дому» синхронізує лише смаки з позначкою «з дому», додані вручну залишаються.
+            Обери слот на вкладці «Мікси», щоб скласти мікси з нього.</p>
+        <div id="slot-tabs" class="slots"></div>
+        <div id="slot" class="slot" hidden>
+            <div class="slot-head">
+                <input id="slot-name" aria-label="Назва слота" maxlength="60">
+                <span id="slot-status" class="message" role="status"></span>
+            </div>
+            <div class="slot-actions">
+                <button id="slot-home" title="Додає нові смаки з дому й прибирає ті, яких удома вже немає. Додані вручну не чіпає.">Оновити з дому</button>
+                <button id="slot-catalog" aria-expanded="false">Додати з каталогу</button>
+                <button id="slot-clear">Очистити</button>
+                <button id="slot-save" class="primary">Зберегти</button>
+                <button id="slot-delete">Видалити слот</button>
+            </div>
+            <p id="slot-sync-note" class="message sync-note" role="status"></p>
+            <div id="slot-picker" class="picker" hidden>
+                <input id="slot-search" type="search" aria-label="Пошук у каталозі" placeholder="Пошук у каталозі: назва або нота">
+                <div id="slot-results" class="list"></div>
+            </div>
+            <p id="slot-empty" class="message">У слоті поки немає смаків.</p>
+            <div id="slot-list" class="list"></div>
+        </div>
+    </section>
+
+    <section id="saved" hidden>
+        <p id="saved-empty" class="message">Тут поки порожньо. Натисни «Зберегти» на міксі, який сподобався.</p>
+        <div id="saved-buy" class="buy" hidden>
+            <h2>Докупити</h2>
+            <p class="message">Цих смаків немає в «Моїх смаках».</p>
+            <ul id="saved-buy-list"></ul>
+        </div>
+        <div id="saved-list"></div>
+    </section>
+
+    <section id="rejected" hidden>
+        <p class="message">Ці мікси Claude більше не пропонуватиме. Напиши в нотатці, що не так, і він урахує це в нових міксах.</p>
+        <p id="rejected-empty" class="message">Тут поки порожньо. Натисни ✕ на міксі, який не підходить.</p>
+        <div id="rejected-list"></div>
+    </section>
+
+    <section id="catalog" hidden>
+        <div class="toolbar">
+            <input id="search" type="search" aria-label="Пошук" placeholder="Назва або нота: малина лід">
+            <select id="brand" aria-label="Марка"><option value="">Усі марки</option></select>
+        </div>
+        <div class="sync">
+            <span id="sync-status"></span>
+            <button id="sync-start">Оновити з сайту</button>
+        </div>
+        <div id="catalog-list" class="list"></div>
+        <button id="more" hidden>Показати ще</button>
+    </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
