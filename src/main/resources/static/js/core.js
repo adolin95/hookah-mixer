@@ -32,6 +32,12 @@ export function debounce(fn, ms = 250) {
     };
 }
 
+/** The experiment slot a mix was suggested from, or nothing for a mix from home or made by hand. */
+export function slotLabel(mix) {
+    if (!mix.slot) return null;
+    return el('span', {className: 'slot-label', title: 'Мікс зі слота експериментів'}, mix.slot);
+}
+
 export const reportError = error => alert(error.message);
 
 /** extra: more buttons for the row, for example "Прибрати" in a slot. */

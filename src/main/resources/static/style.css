@@ -142,6 +142,21 @@ select { max-width: 100%; }
 .mix-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .mix-actions .like:last-child { margin-left: auto; }
 .confidence.own { color: var(--muted); }
+.slot-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 1px 10px;
+    margin-right: auto;
+}
+/* the label sits next to the title, the rest of the head moves right */
+.mix-head:has(.slot-label) h2 { flex: 0 1 auto; }
 
 dialog {
     width: min(640px, calc(100vw - 24px));

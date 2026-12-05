@@ -20,8 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/saved-mixes")
 public class SavedMixController {
 
-    /** verdict: LIKED when missing. No confidence means the guest made the mix by hand. */
-    public record SaveRequest(Integer confidence, List<SavedMixRepository.Part> components, SavedMix.Verdict verdict) {
+    /**
+     * verdict: LIKED when missing. No confidence means the guest made the mix by hand.
+     * slot: the name of the experiment slot the mix came from, may be null.
+     */
+    public record SaveRequest(Integer confidence, List<SavedMixRepository.Part> components, SavedMix.Verdict verdict,
+                              String slot) {
     }
 
     public record ComponentsRequest(List<SavedMixRepository.Part> components) {
@@ -53,11 +57,15 @@ public class SavedMixController {
     public Saved save(@RequestBody SaveRequest request) {
         List<SavedMixRepository.Part> parts = validParts(request.components());
         SavedMix.Verdict verdict = request.verdict() == null ? SavedMix.Verdict.LIKED : request.verdict();
+        String slot = request.slot() == null || request.slot().isBlank() ? null : request.slot().strip();
+        if (slot != null && slot.length() > 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Назва слота задовга: до 60 символів");
+        }
         if (request.confidence() != null) {
-            return new Saved(repository.save(request.confidence(), parts, verdict));
+            return new Saved(repository.save(request.confidence(), parts, verdict, slot));
         }
         try {
-            return new Saved(repository.create(parts, verdict));
+            return new Saved(repository.create(parts, verdict, slot));
         } catch (DuplicateKeyException e) {
             throw alreadySaved();
         }

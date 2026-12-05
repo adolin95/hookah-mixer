@@ -13,6 +13,7 @@ import com.anthropic.errors.UnauthorizedException;
 import com.hookahmixer.catalog.Shelf;
 import com.hookahmixer.catalog.Tobacco;
 import com.hookahmixer.catalog.TobaccoRepository;
+import com.hookahmixer.experiment.SlotRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -41,11 +42,14 @@ public class MixController {
     private final TobaccoRepository repository;
     private final SavedMixRepository savedMixes;
     private final Mixologist mixologist;
+    private final SlotRepository slots;
 
-    public MixController(TobaccoRepository repository, SavedMixRepository savedMixes, Mixologist mixologist) {
+    public MixController(TobaccoRepository repository, SavedMixRepository savedMixes, Mixologist mixologist,
+                         SlotRepository slots) {
         this.repository = repository;
         this.savedMixes = savedMixes;
         this.mixologist = mixologist;
+        this.slots = slots;
     }
 
     @PostMapping("/api/mixes/prompt")
@@ -62,7 +66,8 @@ public class MixController {
             if (mixes.isEmpty()) {
                 throw new IllegalStateException("Не вдалося скласти мікси, спробуй ще раз");
             }
-            return mixes;
+            String slot = request.slotId() == null ? null : slots.findName(request.slotId()).orElse(null);
+            return mixes.stream().map(mix -> mix.withSlot(slot)).toList();
         } catch (UnauthorizedException e) {
             throw failure("Claude не прийняв ключ. Перевір ANTHROPIC_API_KEY у файлі .env", e);
         } catch (RateLimitException e) {

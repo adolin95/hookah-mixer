@@ -1,5 +1,5 @@
 // Liked ("Збережені") and rejected ("Не підходять") mixes with the guest's notes.
-import {$, api, el, isOpen, reportError, sendJson} from './core.js';
+import {$, api, el, isOpen, reportError, sendJson, slotLabel} from './core.js';
 import {openEditor} from './editor.js';
 
 /** Liked and rejected mixes by their signature, so a suggested mix knows its verdict: {id, verdict}. */
@@ -25,7 +25,7 @@ async function setVerdict(mix, verdict) {
         return;
     }
     const components = mix.components.map(({tobacco, percent}) => ({tobaccoId: tobacco.id, percent}));
-    const {id} = await sendJson('/saved-mixes', 'POST', {confidence: mix.confidence, components, verdict});
+    const {id} = await sendJson('/saved-mixes', 'POST', {confidence: mix.confidence, components, verdict, slot: mix.slot});
     verdicts.set(signature(mix), {id, verdict});
 }
 
@@ -128,7 +128,7 @@ function editButton(mix) {
     return button;
 }
 
-/** A copy to tweak: it lands next to the original, with the same verdict and without the note. */
+/** A copy to tweak: it lands next to the original, with the same verdict and slot label, without the note. */
 function duplicateButton(mix) {
     const button = el('button', {className: 'like'}, 'Дублювати');
     button.title = 'Копія міксу, щоб змінити смаки чи пропорції';
@@ -136,7 +136,7 @@ function duplicateButton(mix) {
         const saved = await openEditor({
             title: 'Копія міксу: зміни смаки чи пропорції',
             components: toParts(mix),
-            save: components => sendJson('/saved-mixes', 'POST', {components, verdict: mix.verdict}),
+            save: components => sendJson('/saved-mixes', 'POST', {components, verdict: mix.verdict, slot: mix.slot}),
         });
         if (saved) refresh();
     };
@@ -164,6 +164,7 @@ function verdictCard(mix, {className, title, confidence, move, component}) {
     return el('article', {className: 'mix ' + className},
         el('div', {className: 'mix-head'},
             el('h2', {}, title),
+            slotLabel(mix),
             el('span', {className: 'confidence' + (mix.confidence == null ? ' own' : '')}, confidence)),
         el('ul', {}, ...mix.components.map(component)),
         noteField(mix),

@@ -2,6 +2,7 @@ package com.hookahmixer.experiment;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,6 +16,10 @@ public class SlotRepository {
 
     public SlotRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public Optional<String> findName(long id) {
+        return jdbc.sql("SELECT name FROM experiment_slot WHERE id = :id").param("id", id).query(String.class).optional();
     }
 
     public List<Slot> findAll() {

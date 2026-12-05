@@ -103,7 +103,7 @@ class MixologistTest {
 
     private static SavedMix saved(SavedMix.Verdict verdict, String note, Tobacco first, Tobacco second) {
         return new SavedMix(1, 80, verdict, note, null,
-                List.of(new Mix.Component(first, 50), new Mix.Component(second, 50)));
+                List.of(new Mix.Component(first, 50), new Mix.Component(second, 50)), null);
     }
 
     private static Tobacco tobacco(long id, String name) {

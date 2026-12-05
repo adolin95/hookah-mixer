@@ -30,9 +30,9 @@ public class SavedMixRepository {
         this.jdbc = jdbc;
     }
 
-    /** Saving the same mix again keeps its id and note and only changes the verdict. */
+    /** Saving the same mix again keeps its id, note and slot and only changes the verdict. */
     @Transactional
-    public long save(int confidence, List<Part> parts, SavedMix.Verdict verdict) {
+    public long save(int confidence, List<Part> parts, SavedMix.Verdict verdict, String slot) {
         Long existing = jdbc.sql("SELECT id FROM saved_mix WHERE signature = :signature")
                 .param("signature", signature(parts)).query(Long.class).optional().orElse(null);
         if (existing != null) {
@@ -40,7 +40,7 @@ public class SavedMixRepository {
                     .param("verdict", verdict.name()).param("id", existing).update();
             return existing;
         }
-        return insert(confidence, parts, verdict);
+        return insert(confidence, parts, verdict, slot);
     }
 
     /**
@@ -49,8 +49,8 @@ public class SavedMixRepository {
      * @throws DuplicateKeyException when the same tobaccos in the same proportions are already saved or rejected
      */
     @Transactional
-    public long create(List<Part> parts, SavedMix.Verdict verdict) {
-        return insert(null, parts, verdict);
+    public long create(List<Part> parts, SavedMix.Verdict verdict, String slot) {
+        return insert(null, parts, verdict, slot);
     }
 
     /**
@@ -76,14 +76,16 @@ public class SavedMixRepository {
         return true;
     }
 
-    private long insert(Integer confidence, List<Part> parts, SavedMix.Verdict verdict) {
+    private long insert(Integer confidence, List<Part> parts, SavedMix.Verdict verdict, String slot) {
         long id = jdbc.sql("""
-                        INSERT INTO saved_mix (confidence, signature, verdict) VALUES (:confidence, :signature, :verdict)
+                        INSERT INTO saved_mix (confidence, signature, verdict, slot)
+                        VALUES (:confidence, :signature, :verdict, :slot)
                         RETURNING id
                         """)
                 .param("confidence", confidence, java.sql.Types.INTEGER)
                 .param("signature", signature(parts))
                 .param("verdict", verdict.name())
+                .param("slot", slot, java.sql.Types.VARCHAR)
                 .query(Long.class).single();
         insertComponents(id, parts);
         return id;
@@ -108,10 +110,10 @@ public class SavedMixRepository {
     /** Newest first; components with the biggest share first. */
     public List<SavedMix> findAll() {
         Map<Long, SavedMix> mixes = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, confidence, verdict, note, saved_at FROM saved_mix ORDER BY saved_at DESC, id DESC")
+        jdbc.sql("SELECT id, confidence, verdict, note, saved_at, slot FROM saved_mix ORDER BY saved_at DESC, id DESC")
                 .query((row, number) -> new SavedMix(row.getLong("id"), row.getObject("confidence", Integer.class),
                         SavedMix.Verdict.valueOf(row.getString("verdict")), row.getString("note"),
-                        row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>()))
+                        row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>(), row.getString("slot")))
                 .list()
                 .forEach(mix -> mixes.put(mix.id(), mix));
         jdbc.sql("""
