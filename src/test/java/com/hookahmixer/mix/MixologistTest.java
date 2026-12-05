@@ -77,13 +77,13 @@ class MixologistTest {
         Tobacco ice = tobacco(2, "Лід");
         Tobacco mango = tobacco(3, "Манго");
         List<SavedMix> history = List.of(
-                saved(SavedMix.Verdict.LIKED, null, raspberry, ice),
+                saved(SavedMix.Verdict.LIKED, null, 5, raspberry, ice),
                 saved(SavedMix.Verdict.REJECTED, "занадто солодко", raspberry, mango),
                 saved(SavedMix.Verdict.LIKED, null, mango, ice)); // mango is not in stock and there is no note
 
         String text = Mixologist.describe(history, List.of(raspberry, ice)).orElseThrow();
 
-        assertThat(text).contains("Уже збережені:\n- Малина 50% + Лід 50%");
+        assertThat(text).contains("Уже збережені:\n- Малина 50% + Лід 50% — оцінка гостя: 5 з 5");
         assertThat(text).contains("Не підійшли гостю:\n- Малина 50% + Манго 50% — нотатка гостя: занадто солодко");
         assertThat(text).doesNotContain("Манго 50% + Лід");
         assertThat(Mixologist.describe(List.of(), List.of(raspberry))).isEmpty();
@@ -102,8 +102,12 @@ class MixologistTest {
     }
 
     private static SavedMix saved(SavedMix.Verdict verdict, String note, Tobacco first, Tobacco second) {
+        return saved(verdict, note, null, first, second);
+    }
+
+    private static SavedMix saved(SavedMix.Verdict verdict, String note, Integer rating, Tobacco first, Tobacco second) {
         return new SavedMix(1, 80, verdict, note, null,
-                List.of(new Mix.Component(first, 50), new Mix.Component(second, 50)), null);
+                List.of(new Mix.Component(first, 50), new Mix.Component(second, 50)), null, rating);
     }
 
     private static Tobacco tobacco(long id, String name) {

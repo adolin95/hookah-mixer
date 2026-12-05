@@ -31,8 +31,12 @@ public class SavedMixController {
     public record ComponentsRequest(List<SavedMixRepository.Part> components) {
     }
 
-    /** Fields left out stay as they are. */
-    public record UpdateRequest(String note, SavedMix.Verdict verdict) {
+    /** Fields left out stay as they are; rating 0 removes the rating. */
+    public record UpdateRequest(String note, SavedMix.Verdict verdict, Integer rating) {
+    }
+
+    /** Saved mixes from the top down. */
+    public record OrderRequest(List<Long> ids) {
     }
 
     public record Saved(long id) {
@@ -106,7 +110,18 @@ public class SavedMixController {
         if (request.note() != null && request.note().length() > 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Нотатка задовга: до 500 символів");
         }
-        repository.update(id, request.note(), request.verdict());
+        if (request.rating() != null && (request.rating() < 0 || request.rating() > 5)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Рейтинг — від 1 до 5 зірок");
+        }
+        repository.update(id, request.note(), request.verdict(), request.rating());
+    }
+
+    @PutMapping("/order")
+    public void reorder(@RequestBody OrderRequest request) {
+        if (request.ids() == null || request.ids().size() != new HashSet<>(request.ids()).size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Порядок має містити кожен мікс один раз");
+        }
+        repository.reorder(request.ids());
     }
 
     @DeleteMapping("/{id}")

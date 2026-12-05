@@ -76,10 +76,12 @@ public class SavedMixRepository {
         return true;
     }
 
+    /** A new mix goes on top of the guest's order. */
     private long insert(Integer confidence, List<Part> parts, SavedMix.Verdict verdict, String slot) {
         long id = jdbc.sql("""
-                        INSERT INTO saved_mix (confidence, signature, verdict, slot)
-                        VALUES (:confidence, :signature, :verdict, :slot)
+                        INSERT INTO saved_mix (confidence, signature, verdict, slot, position)
+                        VALUES (:confidence, :signature, :verdict, :slot,
+                                (SELECT coalesce(min(position), 1) - 1 FROM saved_mix))
                         RETURNING id
                         """)
                 .param("confidence", confidence, java.sql.Types.INTEGER)
@@ -107,13 +109,14 @@ public class SavedMixRepository {
                 .collect(Collectors.joining(","));
     }
 
-    /** Newest first; components with the biggest share first. */
+    /** In the guest's order, a new mix on top; components with the biggest share first. */
     public List<SavedMix> findAll() {
         Map<Long, SavedMix> mixes = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, confidence, verdict, note, saved_at, slot FROM saved_mix ORDER BY saved_at DESC, id DESC")
+        jdbc.sql("SELECT id, confidence, verdict, note, saved_at, slot, rating FROM saved_mix ORDER BY position, saved_at DESC, id DESC")
                 .query((row, number) -> new SavedMix(row.getLong("id"), row.getObject("confidence", Integer.class),
                         SavedMix.Verdict.valueOf(row.getString("verdict")), row.getString("note"),
-                        row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>(), row.getString("slot")))
+                        row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>(), row.getString("slot"),
+                        row.getObject("rating", Integer.class)))
                 .list()
                 .forEach(mix -> mixes.put(mix.id(), mix));
         jdbc.sql("""
@@ -131,19 +134,31 @@ public class SavedMixRepository {
         return List.copyOf(mixes.values());
     }
 
-    /** Null leaves the field as it is; a blank note removes it. */
-    public void update(long id, String note, SavedMix.Verdict verdict) {
+    /** Null leaves the field as it is; a blank note removes it, and so does a rating of 0. */
+    public void update(long id, String note, SavedMix.Verdict verdict, Integer rating) {
         jdbc.sql("""
                         UPDATE saved_mix SET
                             note = CASE WHEN :setNote THEN nullif(btrim(:note), '') ELSE note END,
-                            verdict = coalesce(:verdict, verdict)
+                            verdict = coalesce(:verdict, verdict),
+                            rating = CASE WHEN :setRating THEN nullif(:rating, 0) ELSE rating END
                         WHERE id = :id
                         """)
                 .param("setNote", note != null)
                 .param("note", note == null ? "" : note)
                 .param("verdict", verdict == null ? null : verdict.name(), java.sql.Types.VARCHAR)
+                .param("setRating", rating != null)
+                .param("rating", rating == null ? 0 : rating)
                 .param("id", id)
                 .update();
+    }
+
+    /** Puts the given mixes in this order; mixes left out keep their place relative to each other. */
+    @Transactional
+    public void reorder(List<Long> ids) {
+        for (int i = 0; i < ids.size(); i++) {
+            jdbc.sql("UPDATE saved_mix SET position = :position WHERE id = :id")
+                    .param("position", i).param("id", ids.get(i)).update();
+        }
     }
 
     public void delete(long id) {

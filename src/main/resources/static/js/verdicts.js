@@ -159,22 +159,115 @@ function confidenceLabel(mix, prefix) {
     return mix.confidence == null ? 'Свій мікс' : `${prefix} ${mix.confidence}%`;
 }
 
+/** The guest's own 1 to 5 stars; pressing the current rating again removes it. */
+function ratingStars(mix) {
+    const box = el('span', {className: 'rating', role: 'group'});
+    box.setAttribute('aria-label', 'Мій рейтинг');
+    const stars = [1, 2, 3, 4, 5].map(value => {
+        const star = el('button', {type: 'button', className: 'star', title: `${value} з 5`});
+        star.setAttribute('aria-label', `Рейтинг ${value} з 5`);
+        star.onclick = async () => {
+            const rating = mix.rating === value ? 0 : value;
+            try {
+                await sendJson('/saved-mixes/' + mix.id, 'PATCH', {rating});
+                mix.rating = rating || null;
+                render();
+            } catch (error) {
+                reportError(error);
+            }
+        };
+        return star;
+    });
+    const render = () => stars.forEach((star, index) => {
+        const on = index < (mix.rating ?? 0);
+        star.textContent = on ? '★' : '☆';
+        star.classList.toggle('on', on);
+        star.setAttribute('aria-pressed', mix.rating === index + 1);
+    });
+    render();
+    box.append(...stars);
+    return box;
+}
+
+// ---- the guest's order of saved mixes: drag by the handle, or the arrow buttons ----
+
+const savedIds = () => [...$('#saved-list').children].map(card => Number(card.dataset.id));
+
+async function saveOrder() {
+    try {
+        await sendJson('/saved-mixes/order', 'PUT', {ids: savedIds()});
+    } catch (error) {
+        reportError(error);
+        refresh();
+    }
+}
+
+function orderControls(card) {
+    const handle = el('span', {className: 'drag-handle', title: 'Перетягни, щоб змінити порядок'}, '⠿');
+    handle.setAttribute('aria-hidden', 'true');
+    // pointer events, not HTML drag and drop: they work with a finger too
+    handle.onpointerdown = event => {
+        event.preventDefault();
+        handle.setPointerCapture(event.pointerId);
+        const before = savedIds().join();
+        card.classList.add('dragging');
+        handle.onpointermove = move => dragTo(card, move.clientY);
+        handle.onpointerup = handle.onpointercancel = () => {
+            handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
+            card.classList.remove('dragging');
+            if (savedIds().join() !== before) saveOrder();
+        };
+    };
+    const step = (delta, label, symbol) => {
+        const button = el('button', {type: 'button', className: 'order', title: label}, symbol);
+        button.setAttribute('aria-label', label);
+        button.onclick = () => {
+            const sibling = delta < 0 ? card.previousElementSibling : card.nextElementSibling;
+            if (!sibling) return;
+            if (delta < 0) sibling.before(card);
+            else sibling.after(card);
+            button.focus();
+            saveOrder();
+        };
+        return button;
+    };
+    return el('span', {className: 'order-controls'}, handle, step(-1, 'Вище', '↑'), step(1, 'Нижче', '↓'));
+}
+
+/** Moves the dragged card in front of the first card whose middle is below the pointer. */
+function dragTo(dragged, y) {
+    const list = $('#saved-list');
+    const next = [...list.children].find(card =>
+        card !== dragged && y < card.getBoundingClientRect().top + card.offsetHeight / 2);
+    if (next) {
+        if (next !== dragged.nextElementSibling) next.before(dragged);
+    } else if (list.lastElementChild !== dragged) {
+        list.append(dragged);
+    }
+}
+
 /** A saved or rejected mix: title, confidence, components, note, buttons. */
-function verdictCard(mix, {className, title, confidence, move, component}) {
-    return el('article', {className: 'mix ' + className},
+function verdictCard(mix, {className, title, confidence, move, component, saved = false}) {
+    const card = el('article', {className: 'mix ' + className});
+    card.dataset.id = mix.id;
+    card.append(
         el('div', {className: 'mix-head'},
+            saved ? orderControls(card) : null,
             el('h2', {}, title),
             slotLabel(mix),
+            saved ? ratingStars(mix) : null,
             el('span', {className: 'confidence' + (mix.confidence == null ? ' own' : '')}, confidence)),
         el('ul', {}, ...mix.components.map(component)),
         noteField(mix),
         el('div', {className: 'mix-actions'}, editButton(mix), duplicateButton(mix), move, removeButton(mix)));
+    return card;
 }
 
 function savedCard(mix) {
     const missing = mix.components.filter(({tobacco}) => !atHome(tobacco)).length;
     return verdictCard(mix, {
         className: missing ? 'incomplete' : '',
+        saved: true,
         title: missing ? `Бракує: ${missing}` : 'Можна забивати',
         confidence: confidenceLabel(mix, 'Впевненість'),
         move: moveButton(mix, 'REJECTED', '✕ Не підходить'),
@@ -203,9 +296,7 @@ export async function showRejected() {
 export async function showSaved() {
     const mixes = (await loadVerdicts()).filter(mix => mix.verdict === 'LIKED');
     if (!isOpen('saved')) return;
-    // mixes that can be made right now go first
-    const ready = mix => mix.components.every(({tobacco}) => atHome(tobacco));
-    mixes.sort((a, b) => ready(b) - ready(a));
+    // the server sends them in the guest's order
 
     const toBuy = new Map();
     for (const {tobacco} of mixes.flatMap(mix => mix.components)) {

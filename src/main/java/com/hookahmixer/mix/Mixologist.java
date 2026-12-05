@@ -109,13 +109,15 @@ public class Mixologist {
             String line = mix.components().stream()
                     .map(component -> component.tobacco().name() + " " + component.percent() + "%")
                     .collect(Collectors.joining(" + ", "- ", ""))
+                    + (mix.rating() == null ? "" : " — оцінка гостя: " + mix.rating() + " з 5")
                     + (mix.note() == null ? "" : " — нотатка гостя: " + mix.note());
             (mix.verdict() == SavedMix.Verdict.LIKED ? liked : rejected).append(line).append('\n');
         }
         if (liked.isEmpty() && rejected.isEmpty()) {
             return Optional.empty();
         }
-        StringBuilder text = new StringBuilder("Історія гостя. Не пропонуй ці поєднання тютюнів знову, навіть в інших пропорціях.\n");
+        StringBuilder text = new StringBuilder("Історія гостя. Не пропонуй ці поєднання тютюнів знову, навіть в інших пропорціях."
+                + " Оцінки гостя показують, що йому смакує найбільше: на них орієнтуйся, складаючи нові.\n");
         if (!liked.isEmpty()) {
             text.append("Уже збережені:\n").append(liked);
         }

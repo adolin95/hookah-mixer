@@ -8,6 +8,7 @@
     --accent: light-dark(#176b52, #6fcfab);
     --on-accent: light-dark(#ffffff, #10201a);
     --warn: light-dark(#a34a12, #f0a868);
+    --star: light-dark(#b7791f, #f2c14e);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -155,6 +156,24 @@ select { max-width: 100%; }
     padding: 1px 10px;
     margin-right: auto;
 }
+.rating { display: inline-flex; flex: none; }
+.star {
+    border: 0;
+    background: none;
+    padding: 0 2px;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--muted);
+}
+.star.on { color: var(--star); }
+.star:hover { color: var(--star); }
+.star[aria-pressed="true"] { background: none; color: var(--star); }
+.order-controls { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.drag-handle { cursor: grab; color: var(--muted); font-size: 18px; padding: 0 4px; user-select: none; touch-action: none; }
+.order { font-size: 13px; padding: 1px 7px; background: var(--bg); }
+.mix.dragging { opacity: .5; border-style: dashed; }
+.mix-head { align-items: center; flex-wrap: wrap; }
+
 /* the label sits next to the title, the rest of the head moves right */
 .mix-head:has(.slot-label) h2 { flex: 0 1 auto; }
 
