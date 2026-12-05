@@ -77,7 +77,8 @@
     </section>
 
     <section id="saved" hidden>
-        <p id="saved-empty" class="message">Тут поки порожньо. Натисни «Зберегти» на міксі, який сподобався.</p>
+        <div class="section-actions"><button id="saved-add" class="primary">+ Свій мікс</button></div>
+        <p id="saved-empty" class="message">Тут поки порожньо. Натисни «Зберегти» на міксі, який сподобався, або склади свій.</p>
         <div id="saved-buy" class="buy" hidden>
             <h2>Докупити</h2>
             <p class="message">Цих смаків немає в «Моїх смаках».</p>
@@ -88,6 +89,7 @@
 
     <section id="rejected" hidden>
         <p class="message">Ці мікси Claude більше не пропонуватиме. Напиши в нотатці, що не так, і він урахує це в нових міксах.</p>
+        <div class="section-actions"><button id="rejected-add">+ Мікс, який не підходить</button></div>
         <p id="rejected-empty" class="message">Тут поки порожньо. Натисни ✕ на міксі, який не підходить.</p>
         <div id="rejected-list"></div>
     </section>
@@ -105,6 +107,26 @@
         <button id="more" hidden>Показати ще</button>
     </section>
 </main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" method="dialog">
+        <h2 id="editor-title"></h2>
+        <p id="editor-empty" class="message">Додай хоча б два смаки: знайди їх нижче.</p>
+        <ul id="editor-parts" class="editor-parts"></ul>
+        <div class="editor-total">
+            <span id="editor-sum" role="status"></span>
+            <button type="button" id="editor-even">Порівну</button>
+        </div>
+        <input id="editor-search" type="search" aria-label="Пошук смаку" placeholder="Пошук у каталозі: назва або нота">
+        <p id="editor-hint" class="message"></p>
+        <ul id="editor-results" class="editor-results"></ul>
+        <p id="editor-error" class="message editor-error" role="alert"></p>
+        <div class="editor-buttons">
+            <button type="button" id="editor-cancel">Скасувати</button>
+            <button id="editor-save" class="primary">Зберегти</button>
+        </div>
+    </form>
+</dialog>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

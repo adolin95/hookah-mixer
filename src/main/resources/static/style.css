@@ -138,6 +138,40 @@ fieldset input { accent-color: var(--accent); }
 .sync-note { color: var(--warn); margin: 0 0 12px; }
 select { max-width: 100%; }
 
+.section-actions { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.mix-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mix-actions .like:last-child { margin-left: auto; }
+.confidence.own { color: var(--muted); }
+
+dialog {
+    width: min(640px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    padding: 18px 20px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+#editor-form h2 { margin-bottom: 8px; }
+.editor-parts, .editor-results { list-style: none; margin: 0; padding: 0; }
+.editor-parts li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.editor-parts .name { flex: 1; min-width: 0; }
+.share { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.percent { width: 76px; text-align: right; background: var(--bg); font-variant-numeric: tabular-nums; }
+.remove { padding: 4px 10px; background: var(--bg); }
+.editor-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0 14px; font-weight: 600; }
+.editor-total .off { color: var(--warn); }
+.editor-total button { font-size: 14px; padding: 4px 10px; font-weight: normal; }
+#editor-search { width: 100%; background: var(--bg); }
+#editor-hint { margin: 8px 0 4px; font-size: 14px; }
+.editor-results { max-height: 260px; overflow-y: auto; border-top: 1px solid var(--line); }
+.editor-results li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.editor-results .name { font-weight: 600; }
+.editor-results button { font-size: 14px; padding: 4px 10px; white-space: nowrap; }
+.editor-error { color: var(--warn); margin: 10px 0 0; }
+.editor-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
 @media (max-width: 700px) {
     .tobacco { grid-template-columns: 56px minmax(0, 1fr); }
     .profile, .actions { grid-column: 1 / -1; }

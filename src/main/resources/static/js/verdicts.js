@@ -1,5 +1,6 @@
 // Liked ("Збережені") and rejected ("Не підходять") mixes with the guest's notes.
 import {$, api, el, isOpen, reportError, sendJson} from './core.js';
+import {openEditor} from './editor.js';
 
 /** Liked and rejected mixes by their signature, so a suggested mix knows its verdict: {id, verdict}. */
 let verdicts = new Map();
@@ -112,15 +113,61 @@ function moveButton(mix, verdict, label) {
     return button;
 }
 
-/** A saved or rejected mix: title, confidence, buttons, components, note. */
+const toParts = mix => mix.components.map(({tobacco, percent}) => ({tobacco, percent}));
+
+function editButton(mix) {
+    const button = el('button', {className: 'like'}, 'Редагувати');
+    button.onclick = async () => {
+        const saved = await openEditor({
+            title: 'Редагувати мікс',
+            components: toParts(mix),
+            save: components => sendJson(`/saved-mixes/${mix.id}/components`, 'PUT', {components}),
+        });
+        if (saved) refresh();
+    };
+    return button;
+}
+
+/** A copy to tweak: it lands next to the original, with the same verdict and without the note. */
+function duplicateButton(mix) {
+    const button = el('button', {className: 'like'}, 'Дублювати');
+    button.title = 'Копія міксу, щоб змінити смаки чи пропорції';
+    button.onclick = async () => {
+        const saved = await openEditor({
+            title: 'Копія міксу: зміни смаки чи пропорції',
+            components: toParts(mix),
+            save: components => sendJson('/saved-mixes', 'POST', {components, verdict: mix.verdict}),
+        });
+        if (saved) refresh();
+    };
+    return button;
+}
+
+async function addMix(verdict) {
+    const saved = await openEditor({
+        title: verdict === 'REJECTED' ? 'Мікс, який не підходить' : 'Свій мікс',
+        save: components => sendJson('/saved-mixes', 'POST', {components, verdict}),
+    });
+    if (saved) refresh();
+}
+
+$('#saved-add').onclick = () => addMix('LIKED');
+$('#rejected-add').onclick = () => addMix('REJECTED');
+
+/** Claude's confidence, or a mark that the guest made or changed the mix by hand. */
+function confidenceLabel(mix, prefix) {
+    return mix.confidence == null ? 'Свій мікс' : `${prefix} ${mix.confidence}%`;
+}
+
+/** A saved or rejected mix: title, confidence, components, note, buttons. */
 function verdictCard(mix, {className, title, confidence, move, component}) {
     return el('article', {className: 'mix ' + className},
         el('div', {className: 'mix-head'},
             el('h2', {}, title),
-            el('span', {className: 'confidence'}, confidence),
-            move, removeButton(mix)),
+            el('span', {className: 'confidence' + (mix.confidence == null ? ' own' : '')}, confidence)),
         el('ul', {}, ...mix.components.map(component)),
-        noteField(mix));
+        noteField(mix),
+        el('div', {className: 'mix-actions'}, editButton(mix), duplicateButton(mix), move, removeButton(mix)));
 }
 
 function savedCard(mix) {
@@ -128,7 +175,7 @@ function savedCard(mix) {
     return verdictCard(mix, {
         className: missing ? 'incomplete' : '',
         title: missing ? `Бракує: ${missing}` : 'Можна забивати',
-        confidence: `Впевненість ${mix.confidence}%`,
+        confidence: confidenceLabel(mix, 'Впевненість'),
         move: moveButton(mix, 'REJECTED', '✕ Не підходить'),
         component: ({tobacco, percent}) => el('li', {className: atHome(tobacco) ? '' : 'missing'},
             el('span', {}, tobacco.name, ' ', stockMark(tobacco)), el('b', {}, percent + '%')),
@@ -139,7 +186,7 @@ function rejectedCard(mix) {
     return verdictCard(mix, {
         className: 'rejected',
         title: 'Не підходить',
-        confidence: `Впевненість була ${mix.confidence}%`,
+        confidence: confidenceLabel(mix, 'Впевненість була'),
         move: moveButton(mix, 'LIKED', '♡ У збережені'),
         component: ({tobacco, percent}) => el('li', {}, el('span', {}, tobacco.name), el('b', {}, percent + '%')),
     });

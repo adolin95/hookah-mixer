@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import com.hookahmixer.catalog.Tobacco;
 import com.hookahmixer.catalog.TobaccoRepository;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -32,36 +33,83 @@ public class SavedMixRepository {
     /** Saving the same mix again keeps its id and note and only changes the verdict. */
     @Transactional
     public long save(int confidence, List<Part> parts, SavedMix.Verdict verdict) {
-        String signature = parts.stream()
-                .sorted(Comparator.comparingLong(Part::tobaccoId))
-                .map(part -> part.tobaccoId() + ":" + part.percent())
-                .collect(Collectors.joining(","));
         Long existing = jdbc.sql("SELECT id FROM saved_mix WHERE signature = :signature")
-                .param("signature", signature).query(Long.class).optional().orElse(null);
+                .param("signature", signature(parts)).query(Long.class).optional().orElse(null);
         if (existing != null) {
             jdbc.sql("UPDATE saved_mix SET verdict = :verdict WHERE id = :id")
                     .param("verdict", verdict.name()).param("id", existing).update();
             return existing;
         }
+        return insert(confidence, parts, verdict);
+    }
+
+    /**
+     * A mix made by hand, without Claude's confidence.
+     *
+     * @throws DuplicateKeyException when the same tobaccos in the same proportions are already saved or rejected
+     */
+    @Transactional
+    public long create(List<Part> parts, SavedMix.Verdict verdict) {
+        return insert(null, parts, verdict);
+    }
+
+    /**
+     * New tobaccos and proportions for a saved mix; verdict and note stay. A changed mix is no longer
+     * Claude's, so its confidence is dropped.
+     *
+     * @return false when there is no such mix
+     * @throws DuplicateKeyException when another saved or rejected mix already has these tobaccos and proportions
+     */
+    @Transactional
+    public boolean replaceComponents(long id, List<Part> parts) {
+        int updated = jdbc.sql("""
+                        UPDATE saved_mix SET signature = :signature,
+                            confidence = CASE WHEN signature = :signature THEN confidence END
+                        WHERE id = :id
+                        """)
+                .param("signature", signature(parts)).param("id", id).update();
+        if (updated == 0) {
+            return false;
+        }
+        jdbc.sql("DELETE FROM saved_mix_component WHERE saved_mix_id = :id").param("id", id).update();
+        insertComponents(id, parts);
+        return true;
+    }
+
+    private long insert(Integer confidence, List<Part> parts, SavedMix.Verdict verdict) {
         long id = jdbc.sql("""
                         INSERT INTO saved_mix (confidence, signature, verdict) VALUES (:confidence, :signature, :verdict)
                         RETURNING id
                         """)
-                .param("confidence", confidence).param("signature", signature).param("verdict", verdict.name())
+                .param("confidence", confidence, java.sql.Types.INTEGER)
+                .param("signature", signature(parts))
+                .param("verdict", verdict.name())
                 .query(Long.class).single();
+        insertComponents(id, parts);
+        return id;
+    }
+
+    private void insertComponents(long id, List<Part> parts) {
         for (Part part : parts) {
             jdbc.sql("INSERT INTO saved_mix_component (saved_mix_id, tobacco_id, percent) VALUES (:mix, :tobacco, :percent)")
                     .param("mix", id).param("tobacco", part.tobaccoId()).param("percent", part.percent())
                     .update();
         }
-        return id;
+    }
+
+    /** The components as "tobaccoId:percent" sorted by id, so the same mix is stored only once. */
+    private static String signature(List<Part> parts) {
+        return parts.stream()
+                .sorted(Comparator.comparingLong(Part::tobaccoId))
+                .map(part -> part.tobaccoId() + ":" + part.percent())
+                .collect(Collectors.joining(","));
     }
 
     /** Newest first; components with the biggest share first. */
     public List<SavedMix> findAll() {
         Map<Long, SavedMix> mixes = new LinkedHashMap<>();
         jdbc.sql("SELECT id, confidence, verdict, note, saved_at FROM saved_mix ORDER BY saved_at DESC, id DESC")
-                .query((row, number) -> new SavedMix(row.getLong("id"), row.getInt("confidence"),
+                .query((row, number) -> new SavedMix(row.getLong("id"), row.getObject("confidence", Integer.class),
                         SavedMix.Verdict.valueOf(row.getString("verdict")), row.getString("note"),
                         row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>()))
                 .list()

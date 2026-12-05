@@ -9,9 +9,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * A liked or rejected mix with the guest's note. Its tobaccos carry their current shelf state,
- * so the page can say what is missing at home.
+ * so the page can say what is missing at home. confidence is null for a mix made or changed by hand.
  */
-public record SavedMix(long id, int confidence, Verdict verdict, String note, OffsetDateTime savedAt,
+public record SavedMix(long id, Integer confidence, Verdict verdict, String note, OffsetDateTime savedAt,
                        List<Mix.Component> components) {
 
     public enum Verdict { LIKED, REJECTED }
