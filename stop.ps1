@@ -7,9 +7,28 @@ if (Test-Path $pidFile) {
     taskkill /T /F /PID (Get-Content $pidFile) *> $null
     Remove-Item $pidFile
 }
-# the application may also have been started by hand
-Get-NetTCPConnection -LocalPort 8090 -State Listen -ErrorAction SilentlyContinue |
-    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+function Get-AppProcessIds {
+    Get-NetTCPConnection -LocalPort 8090 -State Listen -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty OwningProcess -Unique
+}
+
+# the application may also have been started by hand, or its Java process outlived Maven
+foreach ($id in Get-AppProcessIds) {
+    try {
+        Stop-Process -Id $id -Force -ErrorAction Stop
+    } catch {
+        Write-Host "Не вдалося зупинити процес ${id}: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+# only report success once the port is really free
+$deadline = (Get-Date).AddSeconds(15)
+while ((Get-AppProcessIds) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+if (Get-AppProcessIds) {
+    Write-Host 'Застосунок досі працює на http://localhost:8090.' -ForegroundColor Red
+    Write-Host 'Найімовірніше, його запущено від імені адміністратора: запусти stop.cmd від імені адміністратора.' -ForegroundColor Red
+    exit 1
+}
 Write-Host 'Застосунок зупинено'
 
 docker info *> $null
