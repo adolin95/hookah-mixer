@@ -1,6 +1,6 @@
 server:
   port: 8090
-  address: 127.0.0.1
+  address: ${SERVER_ADDRESS:127.0.0.1}
 
 spring:
   application:
