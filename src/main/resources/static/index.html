@@ -78,12 +78,30 @@
 
     <section id="saved" hidden>
         <div class="section-actions"><button id="saved-add" class="primary">+ Свій мікс</button></div>
+        <div id="saved-filters" class="toolbar saved-filters" hidden>
+            <label>Сортування
+                <select id="saved-sort">
+                    <option value="own">Мій порядок</option>
+                    <option value="new">Спершу нові</option>
+                    <option value="old">Спершу старі</option>
+                    <option value="rating">За рейтингом</option>
+                    <option value="strong">Спершу міцніші</option>
+                    <option value="light">Спершу легші</option>
+                </select>
+            </label>
+            <label>Тютюн
+                <select id="saved-tobacco"><option value="">усі</option></select>
+            </label>
+            <label class="check"><input type="checkbox" id="saved-ready"> Лише все є вдома</label>
+        </div>
         <p id="saved-empty" class="message">Тут поки порожньо. Натисни «Зберегти» на міксі, який сподобався, або склади свій.</p>
         <div id="saved-buy" class="buy" hidden>
             <h2>Докупити</h2>
             <p class="message">Цих смаків немає в «Моїх смаках».</p>
             <ul id="saved-buy-list"></ul>
         </div>
+        <p id="saved-none" class="message" hidden>Під ці фільтри міксів немає.</p>
+        <p id="saved-order-note" class="message" hidden>Змінювати порядок можна в режимі «Мій порядок» без фільтрів.</p>
         <div id="saved-list"></div>
     </section>
 

@@ -252,12 +252,13 @@ function verdictCard(mix, {className, title, confidence, move, component, saved 
     card.dataset.id = mix.id;
     card.append(
         el('div', {className: 'mix-head'},
-            saved ? orderControls(card) : null,
+            saved && reorderable() ? orderControls(card) : null,
             el('h2', {}, title),
             slotLabel(mix),
             saved ? ratingStars(mix) : null,
             el('span', {className: 'confidence' + (mix.confidence == null ? ' own' : '')}, confidence)),
         el('ul', {}, ...mix.components.map(component)),
+        saved ? strengthLine(mix) : null,
         noteField(mix),
         el('div', {className: 'mix-actions'}, editButton(mix), duplicateButton(mix), move, removeButton(mix)));
     return card;
@@ -293,10 +294,91 @@ export async function showRejected() {
     $('#rejected-list').replaceChildren(...mixes.map(rejectedCard));
 }
 
+// ---- sorting and filters of saved mixes; the choice is remembered in the browser ----
+
+/** Catalogue strength words on a 0 to 4 scale. */
+const STRENGTH = {'Без нікотину': 0, 'Легкий': 1, 'Середній': 2, 'Міцний': 3, 'Дуже міцний': 4};
+const STRENGTH_WORDS = ['без нікотину', 'легкий', 'легкий–середній', 'середній', 'середній–міцний', 'міцний', 'міцний–дуже міцний', 'дуже міцний'];
+
+/** The share-weighted strength of a mix on the 0 to 4 scale, or null when no flavour has a known strength. */
+function mixStrength(mix) {
+    const known = mix.components.filter(({tobacco}) => tobacco.strength in STRENGTH);
+    const share = known.reduce((sum, {percent}) => sum + percent, 0);
+    if (!share) return null;
+    return known.reduce((sum, {tobacco, percent}) => sum + STRENGTH[tobacco.strength] * percent, 0) / share;
+}
+
+function strengthLine(mix) {
+    const strength = mixStrength(mix);
+    if (strength == null) return null;
+    const word = strength === 0 ? STRENGTH_WORDS[0] : STRENGTH_WORDS[Math.min(7, Math.max(1, Math.round(strength * 2) - 1))];
+    return el('p', {className: 'mix-strength'}, `Міцність: ${word}`);
+}
+
+const readyToSmoke = mix => mix.components.every(({tobacco}) => atHome(tobacco));
+const savedTime = mix => new Date(mix.savedAt).getTime();
+
+/** Compares two mixes for the chosen sort; mixes without a rating or strength go last. Ties keep the guest's order. */
+const SORTS = {
+    own: () => 0,
+    new: (a, b) => savedTime(b) - savedTime(a),
+    old: (a, b) => savedTime(a) - savedTime(b),
+    rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
+    strong: (a, b) => (mixStrength(b) ?? -1) - (mixStrength(a) ?? -1),
+    light: (a, b) => (mixStrength(a) ?? 99) - (mixStrength(b) ?? 99),
+};
+
+const sortSelect = $('#saved-sort');
+const tobaccoSelect = $('#saved-tobacco');
+const readyBox = $('#saved-ready');
+
+sortSelect.value = SORTS[localStorage.getItem('savedSort')] ? localStorage.getItem('savedSort') : 'own';
+readyBox.checked = localStorage.getItem('savedReady') === 'true';
+
+/** Dragging and the arrows save the order of every card, so they work only on the full list in the guest's order. */
+const reorderable = () => sortSelect.value === 'own' && !tobaccoSelect.value && !readyBox.checked;
+
+let likedMixes = [];
+
+/** The tobaccos of the saved mixes, with the number of mixes each is in. */
+function fillTobaccoFilter() {
+    const counts = new Map();
+    for (const {tobacco} of likedMixes.flatMap(mix => mix.components)) {
+        const entry = counts.get(tobacco.id) ?? {tobacco, count: 0};
+        entry.count++;
+        counts.set(tobacco.id, entry);
+    }
+    const wanted = tobaccoSelect.value || localStorage.getItem('savedTobacco') || '';
+    const entries = [...counts.values()].sort((a, b) => a.tobacco.name.localeCompare(b.tobacco.name, 'uk'));
+    tobaccoSelect.replaceChildren(el('option', {value: ''}, 'усі'),
+        ...entries.map(({tobacco, count}) => el('option', {value: tobacco.id}, `${tobacco.name} (${count})`)));
+    tobaccoSelect.value = counts.has(Number(wanted)) ? wanted : '';
+}
+
+function renderSaved() {
+    const tobaccoId = Number(tobaccoSelect.value);
+    const shown = likedMixes
+        .filter(mix => !tobaccoId || mix.components.some(({tobacco}) => tobacco.id === tobaccoId))
+        .filter(mix => !readyBox.checked || readyToSmoke(mix))
+        .sort(SORTS[sortSelect.value]);
+    $('#saved-none').hidden = shown.length > 0 || likedMixes.length === 0;
+    $('#saved-order-note').hidden = reorderable() || likedMixes.length < 2;
+    $('#saved-list').replaceChildren(...shown.map(savedCard));
+}
+
+const onFilterChange = () => {
+    localStorage.setItem('savedSort', sortSelect.value);
+    localStorage.setItem('savedTobacco', tobaccoSelect.value);
+    localStorage.setItem('savedReady', readyBox.checked);
+    renderSaved();
+};
+sortSelect.onchange = tobaccoSelect.onchange = readyBox.onchange = onFilterChange;
+
 export async function showSaved() {
     const mixes = (await loadVerdicts()).filter(mix => mix.verdict === 'LIKED');
     if (!isOpen('saved')) return;
-    // the server sends them in the guest's order
+    // the server sends them in the guest's order; Array.sort is stable, so ties keep it
+    likedMixes = mixes;
 
     const toBuy = new Map();
     for (const {tobacco} of mixes.flatMap(mix => mix.components)) {
@@ -306,5 +388,7 @@ export async function showSaved() {
     $('#saved-buy-list').replaceChildren(...[...toBuy.values()].map(tobacco =>
         el('li', {}, el('a', {href: tobacco.sourceUrl, target: '_blank', rel: 'noreferrer'}, tobacco.name))));
     $('#saved-empty').hidden = mixes.length > 0;
-    $('#saved-list').replaceChildren(...mixes.map(savedCard));
+    $('#saved-filters').hidden = mixes.length === 0;
+    fillTobaccoFilter();
+    renderSaved();
 }

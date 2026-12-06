@@ -140,6 +140,13 @@ fieldset input { accent-color: var(--accent); }
 select { max-width: 100%; }
 
 .section-actions { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.saved-filters { align-items: center; margin: 4px 0 12px; }
+.saved-filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.saved-filters select { color: var(--text); }
+.saved-filters select#saved-tobacco { max-width: 260px; }
+.saved-filters .check { color: var(--text); cursor: pointer; white-space: nowrap; }
+.saved-filters input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; padding: 0; }
+.mix-strength { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .mix-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .mix-actions .like:last-child { margin-left: auto; }
 .confidence.own { color: var(--muted); }
