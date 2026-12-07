@@ -193,9 +193,23 @@ function ratingStars(mix) {
 
 const savedIds = () => [...$('#saved-list').children].map(card => Number(card.dataset.id));
 
+/**
+ * The guest's order of all saved mixes after moving cards in a filtered list:
+ * the shown mixes take the places the shown mixes had, in their new order; the hidden ones stay put.
+ */
+function fullOrder() {
+    const shown = savedIds();
+    const isShown = new Set(shown);
+    let next = 0;
+    return likedMixes.map(mix => isShown.has(mix.id) ? shown[next++] : mix.id);
+}
+
 async function saveOrder() {
     try {
-        await sendJson('/saved-mixes/order', 'PUT', {ids: savedIds()});
+        const ids = fullOrder();
+        await sendJson('/saved-mixes/order', 'PUT', {ids});
+        const byId = new Map(likedMixes.map(mix => [mix.id, mix]));
+        likedMixes = ids.map(id => byId.get(id));
     } catch (error) {
         reportError(error);
         refresh();
@@ -331,12 +345,37 @@ const SORTS = {
 const sortSelect = $('#saved-sort');
 const tobaccoSelect = $('#saved-tobacco');
 const readyBox = $('#saved-ready');
+const slotSelect = $('#saved-slot');
 
 sortSelect.value = SORTS[localStorage.getItem('savedSort')] ? localStorage.getItem('savedSort') : 'own';
 readyBox.checked = localStorage.getItem('savedReady') === 'true';
 
 /** Dragging and the arrows save the order of every card, so they work only on the full list in the guest's order. */
-const reorderable = () => sortSelect.value === 'own' && !tobaccoSelect.value && !readyBox.checked;
+/** Dragging and the arrows change the guest's own order, so they are there only while the list is in it. */
+const reorderable = () => sortSelect.value === 'own';
+
+/** Where a mix came from: '' for the home flavours (and mixes made by hand), else the experiment slot's name. */
+const origin = mix => mix.slot ?? '';
+const HOME = 'home';
+const ALL = 'all';
+
+/** Home flavours first and by default, then each experiment slot the saved mixes came from. */
+function fillSlotFilter() {
+    const slots = [...new Set(likedMixes.map(origin).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'uk'));
+    const count = value => likedMixes.filter(mix => origin(mix) === value).length;
+    const wanted = slotSelect.value || localStorage.getItem('savedSlot') || HOME;
+    slotSelect.replaceChildren(
+        el('option', {value: HOME}, `Домашні смаки (${count('')})`),
+        ...slots.map(slot => el('option', {value: 'slot:' + slot}, `Експеримент «${slot}» (${count(slot)})`)),
+        el('option', {value: ALL}, `Усі (${likedMixes.length})`));
+    slotSelect.value = [...slotSelect.options].some(option => option.value === wanted) ? wanted : HOME;
+}
+
+function fromChosenSlot(mix) {
+    if (slotSelect.value === ALL) return true;
+    if (slotSelect.value === HOME) return origin(mix) === '';
+    return 'slot:' + origin(mix) === slotSelect.value;
+}
 
 let likedMixes = [];
 
@@ -355,10 +394,23 @@ function fillTobaccoFilter() {
     tobaccoSelect.value = counts.has(Number(wanted)) ? wanted : '';
 }
 
+/** What to buy for the mixes from the chosen home flavours or experiment slot. */
+function renderToBuy() {
+    const toBuy = new Map();
+    for (const {tobacco} of likedMixes.filter(fromChosenSlot).flatMap(mix => mix.components)) {
+        if (!atHome(tobacco)) toBuy.set(tobacco.id, tobacco);
+    }
+    $('#saved-buy').hidden = toBuy.size === 0;
+    $('#saved-buy-list').replaceChildren(...[...toBuy.values()].map(tobacco =>
+        el('li', {}, el('a', {href: tobacco.sourceUrl, target: '_blank', rel: 'noreferrer'}, tobacco.name))));
+}
+
 function renderSaved() {
+    renderToBuy();
     const tobaccoId = Number(tobaccoSelect.value);
     const shown = likedMixes
         .filter(mix => !tobaccoId || mix.components.some(({tobacco}) => tobacco.id === tobaccoId))
+        .filter(fromChosenSlot)
         .filter(mix => !readyBox.checked || readyToSmoke(mix))
         .sort(SORTS[sortSelect.value]);
     $('#saved-none').hidden = shown.length > 0 || likedMixes.length === 0;
@@ -370,9 +422,10 @@ const onFilterChange = () => {
     localStorage.setItem('savedSort', sortSelect.value);
     localStorage.setItem('savedTobacco', tobaccoSelect.value);
     localStorage.setItem('savedReady', readyBox.checked);
+    localStorage.setItem('savedSlot', slotSelect.value);
     renderSaved();
 };
-sortSelect.onchange = tobaccoSelect.onchange = readyBox.onchange = onFilterChange;
+sortSelect.onchange = tobaccoSelect.onchange = readyBox.onchange = slotSelect.onchange = onFilterChange;
 
 export async function showSaved() {
     const mixes = (await loadVerdicts()).filter(mix => mix.verdict === 'LIKED');
@@ -380,15 +433,9 @@ export async function showSaved() {
     // the server sends them in the guest's order; Array.sort is stable, so ties keep it
     likedMixes = mixes;
 
-    const toBuy = new Map();
-    for (const {tobacco} of mixes.flatMap(mix => mix.components)) {
-        if (!atHome(tobacco)) toBuy.set(tobacco.id, tobacco);
-    }
-    $('#saved-buy').hidden = toBuy.size === 0;
-    $('#saved-buy-list').replaceChildren(...[...toBuy.values()].map(tobacco =>
-        el('li', {}, el('a', {href: tobacco.sourceUrl, target: '_blank', rel: 'noreferrer'}, tobacco.name))));
     $('#saved-empty').hidden = mixes.length > 0;
     $('#saved-filters').hidden = mixes.length === 0;
+    fillSlotFilter();
     fillTobaccoFilter();
     renderSaved();
 }
