@@ -1,6 +1,7 @@
 // Liked ("Збережені") and rejected ("Не підходять") mixes with the guest's notes.
-import {$, api, el, isOpen, reportError, sendJson, slotLabel} from './core.js';
+import {$, api, el, isOpen, mixStrength, reportError, sendJson, slotLabel, strengthWord} from './core.js';
 import {openEditor} from './editor.js';
+import {telegramButton} from './share.js';
 
 /** Liked and rejected mixes by their signature, so a suggested mix knows its verdict: {id, verdict}. */
 let verdicts = new Map();
@@ -274,7 +275,7 @@ function verdictCard(mix, {className, title, confidence, move, component, saved 
         el('ul', {}, ...mix.components.map(component)),
         saved ? strengthLine(mix) : null,
         noteField(mix),
-        el('div', {className: 'mix-actions'}, editButton(mix), duplicateButton(mix), move, removeButton(mix)));
+        el('div', {className: 'mix-actions'}, editButton(mix), duplicateButton(mix), saved ? telegramButton(mix) : null, move, removeButton(mix)));
     return card;
 }
 
@@ -310,23 +311,9 @@ export async function showRejected() {
 
 // ---- sorting and filters of saved mixes; the choice is remembered in the browser ----
 
-/** Catalogue strength words on a 0 to 4 scale. */
-const STRENGTH = {'Без нікотину': 0, 'Легкий': 1, 'Середній': 2, 'Міцний': 3, 'Дуже міцний': 4};
-const STRENGTH_WORDS = ['без нікотину', 'легкий', 'легкий–середній', 'середній', 'середній–міцний', 'міцний', 'міцний–дуже міцний', 'дуже міцний'];
-
-/** The share-weighted strength of a mix on the 0 to 4 scale, or null when no flavour has a known strength. */
-function mixStrength(mix) {
-    const known = mix.components.filter(({tobacco}) => tobacco.strength in STRENGTH);
-    const share = known.reduce((sum, {percent}) => sum + percent, 0);
-    if (!share) return null;
-    return known.reduce((sum, {tobacco, percent}) => sum + STRENGTH[tobacco.strength] * percent, 0) / share;
-}
-
 function strengthLine(mix) {
-    const strength = mixStrength(mix);
-    if (strength == null) return null;
-    const word = strength === 0 ? STRENGTH_WORDS[0] : STRENGTH_WORDS[Math.min(7, Math.max(1, Math.round(strength * 2) - 1))];
-    return el('p', {className: 'mix-strength'}, `Міцність: ${word}`);
+    const word = strengthWord(mix);
+    return word ? el('p', {className: 'mix-strength'}, `Міцність: ${word}`) : null;
 }
 
 const readyToSmoke = mix => mix.components.every(({tobacco}) => atHome(tobacco));

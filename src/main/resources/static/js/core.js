@@ -38,6 +38,25 @@ export function slotLabel(mix) {
     return el('span', {className: 'slot-label', title: 'Мікс зі слота експериментів'}, mix.slot);
 }
 
+/** Catalogue strength words on a 0 to 4 scale. */
+const STRENGTH = {'Без нікотину': 0, 'Легкий': 1, 'Середній': 2, 'Міцний': 3, 'Дуже міцний': 4};
+const STRENGTH_WORDS = ['без нікотину', 'легкий', 'легкий–середній', 'середній', 'середній–міцний', 'міцний', 'міцний–дуже міцний', 'дуже міцний'];
+
+/** The share-weighted strength of a mix on the 0 to 4 scale, or null when no flavour has a known strength. */
+export function mixStrength(mix) {
+    const known = mix.components.filter(({tobacco}) => tobacco.strength in STRENGTH);
+    const share = known.reduce((sum, {percent}) => sum + percent, 0);
+    if (!share) return null;
+    return known.reduce((sum, {tobacco, percent}) => sum + STRENGTH[tobacco.strength] * percent, 0) / share;
+}
+
+/** The strength of a mix in words, in half steps of the catalogue scale, or null when it is unknown. */
+export function strengthWord(mix) {
+    const strength = mixStrength(mix);
+    if (strength == null) return null;
+    return strength === 0 ? STRENGTH_WORDS[0] : STRENGTH_WORDS[Math.min(7, Math.max(1, Math.round(strength * 2) - 1))];
+}
+
 export const reportError = error => alert(error.message);
 
 /** extra: more buttons for the row, for example "Прибрати" in a slot. */

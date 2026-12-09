@@ -9,6 +9,7 @@
     --on-accent: light-dark(#ffffff, #10201a);
     --warn: light-dark(#a34a12, #f0a868);
     --star: light-dark(#b7791f, #f2c14e);
+    --telegram: light-dark(#1a7ab8, #5fb9ee);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -149,6 +150,15 @@ select { max-width: 100%; }
 .mix-strength { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .mix-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .mix-actions .like:last-child { margin-left: auto; }
+a.telegram {
+    display: inline-block;
+    color: var(--telegram);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+a.telegram:hover { border-color: var(--telegram); }
 .confidence.own { color: var(--muted); }
 .slot-label {
     flex: 0 1 auto;

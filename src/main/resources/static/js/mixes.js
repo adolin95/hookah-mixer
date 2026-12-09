@@ -1,6 +1,7 @@
 // The "Мікси" tab: what to mix from, strength, wish, and the suggested mixes.
 import {$, api, el, sendJson, slotLabel} from './core.js';
 import {loadVerdicts, verdictButtons} from './verdicts.js';
+import {telegramButton} from './share.js';
 
 const form = $('#mix-form');
 const slotSelect = form.elements.slot;
@@ -14,7 +15,8 @@ function mixCard(mix, index) {
             el('span', {className: 'confidence'}, `Впевненість ${mix.confidence}%`),
             ...verdictButtons(mix)),
         el('ul', {}, ...mix.components.map(({tobacco, percent}) =>
-            el('li', {}, el('span', {}, tobacco.name), el('b', {}, percent + '%')))));
+            el('li', {}, el('span', {}, tobacco.name), el('b', {}, percent + '%')))),
+        el('div', {className: 'mix-actions'}, telegramButton(mix)));
 }
 
 function showMixes(mixes) {
