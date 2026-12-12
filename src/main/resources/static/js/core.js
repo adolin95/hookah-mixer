@@ -1,7 +1,7 @@
 export const $ = selector => document.querySelector(selector);
 export const JSON_HEADERS = {'Content-Type': 'application/json'};
 
-const SCALES = {sweetness: 'Солодкість', sourness: 'Кислотність', spiciness: 'Пряність', freshness: 'Свіжість'};
+const SCALES = {sweetness: 'Солодкість', sourness: 'Кислотність', spiciness: 'Пряність', freshness: 'Свіжість', strengthLevel: 'Міцність'};
 
 export async function api(path, options) {
     const response = await fetch('/api' + path, options);

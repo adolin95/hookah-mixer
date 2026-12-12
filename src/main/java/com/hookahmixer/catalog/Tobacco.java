@@ -15,5 +15,6 @@ public record Tobacco(
         String heatResistance,
         String smokiness,
         String description,
-        boolean onMain) {
+        boolean onMain,
+        Integer strengthLevel) {
 }

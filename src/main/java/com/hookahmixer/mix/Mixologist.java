@@ -143,11 +143,11 @@ public class Mixologist {
     private static String describe(List<Tobacco> inStock) {
         return inStock.stream()
                 .map(t -> ("id=%d | %s | ноти: %s | солодкість %s, кислотність %s, пряність %s, свіжість %s"
-                        + " | міцність: %s | жаростійкість: %s")
+                        + " | міцність %s (%s) | жаростійкість: %s")
                         .formatted(t.id(), t.name(), orUnknown(t.notes()),
                                 orUnknown(t.sweetness()), orUnknown(t.sourness()),
                                 orUnknown(t.spiciness()), orUnknown(t.freshness()),
-                                orUnknown(t.strength()), orUnknown(t.heatResistance())))
+                                orUnknown(t.strengthLevel()), orUnknown(t.strength()), orUnknown(t.heatResistance())))
                 .collect(Collectors.joining("\n", "У наявності (смакові шкали від 0 до 5):\n", ""));
     }
 
