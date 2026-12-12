@@ -26,8 +26,8 @@ function showMixes(mixes) {
 async function loadSlotChoice() {
     const slots = await api('/slots');
     const selected = slotSelect.value || localStorage.getItem('mixSlot') || '';
-    slotSelect.replaceChildren(el('option', {value: ''}, 'без експерименту'),
-        ...slots.map(slot => el('option', {value: slot.id}, `${slot.name} (${slot.size})`)));
+    slotSelect.replaceChildren(el('option', {value: ''}, 'Мої смаки'),
+        ...slots.map(slot => el('option', {value: slot.id}, `Експеримент: ${slot.name} (${slot.size})`)));
     slotSelect.value = slots.some(slot => String(slot.id) === selected) ? selected : '';
 }
 
@@ -40,7 +40,7 @@ export function showMixesTab() {
 function postMixForm(path) {
     const data = new FormData(form);
     return sendJson(path, 'POST', {
-        home: data.has('home'),
+        home: !data.get('slot'), // the home flavours, or an experiment slot instead
         slotId: data.get('slot') ? Number(data.get('slot')) : null,
         wish: data.get('wish'),
         strength: Number(data.get('strength')),

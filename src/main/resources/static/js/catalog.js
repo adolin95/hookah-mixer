@@ -1,4 +1,5 @@
 import {$, api, debounce, el, isOpen, tobaccoRow} from './core.js';
+import {tobaccoFilter} from './filters.js';
 
 const PAGE_SIZE = 60;
 
@@ -6,11 +7,24 @@ let page = 0;
 let searchId = 0;
 let syncTimer;
 
+let shelfItems = [];
+const shelfFilter = tobaccoFilter({onChange: renderShelf, label: 'Пошук у моїх смаках'});
+$('#shelf-filter').append(shelfFilter.element);
+
 export async function showShelf() {
     const items = await api('/shelves/MAIN');
     if (!isOpen('shelf')) return;
-    $('#shelf-empty').hidden = items.length > 0;
-    $('#shelf-list').replaceChildren(...items.map(item => tobaccoRow(item, {onChange: showShelf})));
+    shelfItems = items;
+    shelfFilter.setTobaccos(items);
+    renderShelf();
+}
+
+function renderShelf() {
+    const shown = shelfItems.filter(shelfFilter.matches);
+    $('#shelf-filter').hidden = shelfItems.length === 0;
+    $('#shelf-empty').hidden = shelfItems.length > 0;
+    $('#shelf-none').hidden = shown.length > 0 || shelfItems.length === 0;
+    $('#shelf-list').replaceChildren(...shown.map(item => tobaccoRow(item, {onChange: showShelf})));
 }
 
 async function loadCatalog(reset = true) {

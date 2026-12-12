@@ -52,9 +52,9 @@ nav { display: flex; flex-wrap: wrap; gap: 8px; }
 
 #mix-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 #mix-form [name="wish"] { flex: 1 1 260px; }
-fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
-legend { padding: 0; color: var(--muted); }
-fieldset input { accent-color: var(--accent); }
+.source { display: flex; align-items: center; gap: 10px; flex-basis: 100%; color: var(--muted); white-space: nowrap; }
+.source select { flex: 0 1 320px; min-width: 0; }
+.source select { color: var(--text); }
 .strength { display: flex; align-items: center; gap: 10px; flex-basis: 100%; color: var(--muted); }
 .strength input { flex: 0 1 260px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .strength output { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2ch; }
@@ -65,6 +65,8 @@ fieldset input { accent-color: var(--accent); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 .toolbar input { flex: 1 1 260px; }
 .toolbar select { max-width: 100%; }
+.tobacco-filter { margin-bottom: 12px; }
+.tobacco-filter select { flex: 0 1 260px; }
 .sync { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0; color: var(--muted); }
 
 .list { border-top: 1px solid var(--line); }

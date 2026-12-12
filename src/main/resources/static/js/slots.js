@@ -1,11 +1,15 @@
 // Experiment slots: each slot is a saved set of flavours, edited as a draft until "Зберегти".
 import {$, api, debounce, el, reportError, sendJson, tobaccoRow} from './core.js';
+import {tobaccoFilter} from './filters.js';
 
 let slots = [];
 let slotId = null;
 let draft = new Map(); // tobacco id -> {tobacco, fromHome}
 let dirty = false;
 let syncNote = ''; // what the last "Оновити з дому" changed, or how home differs from the slot
+
+const slotFilter = tobaccoFilter({onChange: () => renderSlot(), label: 'Пошук у слоті'});
+$('#slot-filter').append(slotFilter.element);
 
 export async function showSlots() {
     slots = await api('/slots');
@@ -81,8 +85,12 @@ function renderSlot() {
     $('#slot-status').classList.toggle('dirty', dirty);
     $('#slot-sync-note').textContent = syncNote;
     $('#slot-empty').hidden = draft.size > 0;
+    $('#slot-filter').hidden = draft.size === 0;
+    slotFilter.setTobaccos([...draft.values()].map(item => item.tobacco));
     // home flavours first, then the added ones
-    const items = [...draft.values()].sort((a, b) => b.fromHome - a.fromHome);
+    const items = [...draft.values()].sort((a, b) => b.fromHome - a.fromHome)
+        .filter(item => slotFilter.matches(item.tobacco));
+    $('#slot-none').hidden = items.length > 0 || draft.size === 0;
     $('#slot-list').replaceChildren(...items.map(({tobacco, fromHome}) => {
         const origin = el('span', {className: 'origin' + (fromHome ? '' : ' added')}, fromHome ? 'з дому' : 'додано');
         const remove = el('button', {}, 'Прибрати');

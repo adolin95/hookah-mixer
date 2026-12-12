@@ -2,6 +2,7 @@
 import {$, api, el, isOpen, mixStrength, reportError, sendJson, slotLabel, strengthWord} from './core.js';
 import {openEditor} from './editor.js';
 import {telegramButton} from './share.js';
+import {tobaccoFilter} from './filters.js';
 
 /** Liked and rejected mixes by their signature, so a suggested mix knows its verdict: {id, verdict}. */
 let verdicts = new Map();
@@ -333,6 +334,8 @@ const sortSelect = $('#saved-sort');
 const tobaccoSelect = $('#saved-tobacco');
 const readyBox = $('#saved-ready');
 const slotSelect = $('#saved-slot');
+const savedSearch = tobaccoFilter({onChange: () => renderSaved(), label: 'Пошук міксів за смаками'});
+$('#saved-search').append(savedSearch.element);
 
 sortSelect.value = SORTS[localStorage.getItem('savedSort')] ? localStorage.getItem('savedSort') : 'own';
 readyBox.checked = localStorage.getItem('savedReady') === 'true';
@@ -398,6 +401,7 @@ function renderSaved() {
     const shown = likedMixes
         .filter(mix => !tobaccoId || mix.components.some(({tobacco}) => tobacco.id === tobaccoId))
         .filter(fromChosenSlot)
+        .filter(mix => !savedSearch.active() || mix.components.some(({tobacco}) => savedSearch.matches(tobacco)))
         .filter(mix => !readyBox.checked || readyToSmoke(mix))
         .sort(SORTS[sortSelect.value]);
     $('#saved-none').hidden = shown.length > 0 || likedMixes.length === 0;
@@ -421,7 +425,8 @@ export async function showSaved() {
     likedMixes = mixes;
 
     $('#saved-empty').hidden = mixes.length > 0;
-    $('#saved-filters').hidden = mixes.length === 0;
+    $('#saved-filters').hidden = $('#saved-search').hidden = mixes.length === 0;
+    savedSearch.setTobaccos(mixes.flatMap(mix => mix.components.map(({tobacco}) => tobacco)));
     fillSlotFilter();
     fillTobaccoFilter();
     renderSaved();

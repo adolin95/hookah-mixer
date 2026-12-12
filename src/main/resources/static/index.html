@@ -27,11 +27,9 @@
 <main>
     <section id="mixes" hidden>
         <form id="mix-form">
-            <fieldset>
-                <legend>З чого змішувати</legend>
-                <label><input type="checkbox" name="home" checked> Мої смаки</label>
-                <label>Експеримент: <select name="slot" aria-label="Слот експерименту"><option value="">без експерименту</option></select></label>
-            </fieldset>
+            <label class="source">З чого змішувати
+                <select name="slot"><option value="">Мої смаки</option></select>
+            </label>
             <label class="strength">Міцність
                 <input type="range" name="strength" min="0" max="100" step="5" value="70">
                 <output id="strength-value">70</output>
@@ -45,7 +43,9 @@
     </section>
 
     <section id="shelf" hidden>
+        <div id="shelf-filter"></div>
         <p id="shelf-empty" class="message">Тут поки порожньо. Додай смаки з каталогу.</p>
+        <p id="shelf-none" class="message" hidden>Нічого не знайдено.</p>
         <div id="shelf-list" class="list"></div>
     </section>
 
@@ -71,13 +71,16 @@
                 <input id="slot-search" type="search" aria-label="Пошук у каталозі" placeholder="Пошук у каталозі: назва або нота">
                 <div id="slot-results" class="list"></div>
             </div>
+            <div id="slot-filter"></div>
             <p id="slot-empty" class="message">У слоті поки немає смаків.</p>
+            <p id="slot-none" class="message" hidden>Нічого не знайдено.</p>
             <div id="slot-list" class="list"></div>
         </div>
     </section>
 
     <section id="saved" hidden>
         <div class="section-actions"><button id="saved-add" class="primary">+ Свій мікс</button></div>
+        <div id="saved-search"></div>
         <div id="saved-filters" class="toolbar saved-filters" hidden>
             <label>Сортування
                 <select id="saved-sort">
