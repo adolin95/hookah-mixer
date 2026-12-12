@@ -109,7 +109,7 @@ public class Mixologist {
             String line = mix.components().stream()
                     .map(component -> component.tobacco().name() + " " + component.percent() + "%")
                     .collect(Collectors.joining(" + ", "- ", ""))
-                    + (mix.rating() == null ? "" : " — оцінка гостя: " + mix.rating() + " з 5")
+                    + (mix.rating() == null ? "" : " — оцінка гостя: " + mix.rating().stripTrailingZeros().toPlainString() + " з 5")
                     + (mix.note() == null ? "" : " — нотатка гостя: " + mix.note());
             (mix.verdict() == SavedMix.Verdict.LIKED ? liked : rejected).append(line).append('\n');
         }

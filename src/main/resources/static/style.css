@@ -9,6 +9,7 @@
     --on-accent: light-dark(#ffffff, #10201a);
     --warn: light-dark(#a34a12, #f0a868);
     --star: light-dark(#b7791f, #f2c14e);
+    --star-empty: light-dark(#c9d1cc, #4a5752);
     --telegram: light-dark(#1a7ab8, #5fb9ee);
 }
 
@@ -177,16 +178,20 @@ a.telegram:hover { border-color: var(--telegram); }
 }
 .rating { display: inline-flex; flex: none; }
 .star {
+    --fill: 0%;
     border: 0;
-    background: none;
     padding: 0 2px;
     font-size: 20px;
     line-height: 1;
-    color: var(--muted);
+    /* the star is filled from the left by --fill: 0%, 50% or 100% */
+    background: linear-gradient(90deg, var(--star) var(--fill), var(--star-empty) var(--fill)) content-box;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
-.star.on { color: var(--star); }
-.star:hover { color: var(--star); }
-.star[aria-pressed="true"] { background: none; color: var(--star); }
+.star:hover { opacity: .8; }
+.star[aria-pressed="true"] { background: linear-gradient(90deg, var(--star) var(--fill), var(--star-empty) var(--fill)) content-box; -webkit-background-clip: text; background-clip: text; }
+.rating-value { min-width: 3ch; margin-left: 4px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .order-controls { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .drag-handle { cursor: grab; color: var(--muted); font-size: 18px; padding: 0 4px; user-select: none; touch-action: none; }
 .order { font-size: 13px; padding: 1px 7px; background: var(--bg); }

@@ -6,7 +6,7 @@ export function mixText(mix) {
     const lines = [mix.slot ? `Мікс на кальян (${mix.slot})` : 'Мікс на кальян', ''];
     for (const {tobacco, percent} of mix.components) lines.push(`• ${tobacco.name} — ${percent}%`);
     const strength = strengthWord(mix);
-    const rating = mix.rating ? '★'.repeat(mix.rating) + '☆'.repeat(5 - mix.rating) : null;
+    const rating = mix.rating ? `${String(mix.rating).replace('.', ',')} з 5 ★` : null;
     const extra = [
         strength ? `Міцність: ${strength}` : null,
         rating ? `Оцінка: ${rating}` : null,

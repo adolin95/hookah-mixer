@@ -1,5 +1,6 @@
 package com.hookahmixer.mix;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -116,7 +117,7 @@ public class SavedMixRepository {
                 .query((row, number) -> new SavedMix(row.getLong("id"), row.getObject("confidence", Integer.class),
                         SavedMix.Verdict.valueOf(row.getString("verdict")), row.getString("note"),
                         row.getObject("saved_at", OffsetDateTime.class), new ArrayList<>(), row.getString("slot"),
-                        row.getObject("rating", Integer.class)))
+                        row.getBigDecimal("rating")))
                 .list()
                 .forEach(mix -> mixes.put(mix.id(), mix));
         jdbc.sql("""
@@ -135,7 +136,7 @@ public class SavedMixRepository {
     }
 
     /** Null leaves the field as it is; a blank note removes it, and so does a rating of 0. */
-    public void update(long id, String note, SavedMix.Verdict verdict, Integer rating) {
+    public void update(long id, String note, SavedMix.Verdict verdict, BigDecimal rating) {
         jdbc.sql("""
                         UPDATE saved_mix SET
                             note = CASE WHEN :setNote THEN nullif(btrim(:note), '') ELSE note END,
@@ -147,7 +148,7 @@ public class SavedMixRepository {
                 .param("note", note == null ? "" : note)
                 .param("verdict", verdict == null ? null : verdict.name(), java.sql.Types.VARCHAR)
                 .param("setRating", rating != null)
-                .param("rating", rating == null ? 0 : rating)
+                .param("rating", rating == null ? BigDecimal.ZERO : rating)
                 .param("id", id)
                 .update();
     }

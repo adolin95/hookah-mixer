@@ -161,15 +161,26 @@ function confidenceLabel(mix, prefix) {
     return mix.confidence == null ? 'Свій мікс' : `${prefix} ${mix.confidence}%`;
 }
 
-/** The guest's own 1 to 5 stars; pressing the current rating again removes it. */
+/** A rating as the page writes it: 4.5 → "4,5". */
+export const ratingText = rating => String(rating).replace('.', ',');
+
+/**
+ * The guest's own rating, 0.5 to 5 in half stars: the left half of a star gives half of it.
+ * Pressing the current rating again removes it. From the keyboard a star gives the whole of it.
+ */
 function ratingStars(mix) {
     const box = el('span', {className: 'rating', role: 'group'});
     box.setAttribute('aria-label', 'Мій рейтинг');
-    const stars = [1, 2, 3, 4, 5].map(value => {
-        const star = el('button', {type: 'button', className: 'star', title: `${value} з 5`});
-        star.setAttribute('aria-label', `Рейтинг ${value} з 5`);
-        star.onclick = async () => {
-            const rating = mix.rating === value ? 0 : value;
+    const value = el('span', {className: 'rating-value'});
+    const stars = [1, 2, 3, 4, 5].map(whole => {
+        const star = el('button', {type: 'button', className: 'star'}, '★');
+        star.title = `${whole - 0.5} або ${whole} з 5: ліва половина зірки — половина`.replace('.', ',');
+        star.setAttribute('aria-label', `Рейтинг ${whole} з 5`);
+        star.onclick = async event => {
+            // a click from the keyboard has no pointer position
+            const left = event.detail > 0 && event.offsetX < star.offsetWidth / 2;
+            const chosen = left ? whole - 0.5 : whole;
+            const rating = mix.rating === chosen ? 0 : chosen;
             try {
                 await sendJson('/saved-mixes/' + mix.id, 'PATCH', {rating});
                 mix.rating = rating || null;
@@ -180,14 +191,17 @@ function ratingStars(mix) {
         };
         return star;
     });
-    const render = () => stars.forEach((star, index) => {
-        const on = index < (mix.rating ?? 0);
-        star.textContent = on ? '★' : '☆';
-        star.classList.toggle('on', on);
-        star.setAttribute('aria-pressed', mix.rating === index + 1);
-    });
+    const render = () => {
+        const rating = mix.rating ?? 0;
+        stars.forEach((star, index) => {
+            const fill = Math.max(0, Math.min(1, rating - index)); // 0, 0.5 or 1 of this star
+            star.style.setProperty('--fill', fill * 100 + '%');
+            star.setAttribute('aria-pressed', rating === index + 1);
+        });
+        value.textContent = mix.rating ? ratingText(mix.rating) : '';
+    };
     render();
-    box.append(...stars);
+    box.append(...stars, value);
     return box;
 }
 

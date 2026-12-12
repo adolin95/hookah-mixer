@@ -1,5 +1,6 @@
 package com.hookahmixer.mix;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 
@@ -32,7 +33,7 @@ public class SavedMixController {
     }
 
     /** Fields left out stay as they are; rating 0 removes the rating. */
-    public record UpdateRequest(String note, SavedMix.Verdict verdict, Integer rating) {
+    public record UpdateRequest(String note, SavedMix.Verdict verdict, BigDecimal rating) {
     }
 
     /** Saved mixes from the top down. */
@@ -110,10 +111,16 @@ public class SavedMixController {
         if (request.note() != null && request.note().length() > 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Нотатка задовга: до 500 символів");
         }
-        if (request.rating() != null && (request.rating() < 0 || request.rating() > 5)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Рейтинг — від 1 до 5 зірок");
+        if (request.rating() != null && !validRating(request.rating())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Рейтинг — від 0,5 до 5 зірок із кроком 0,5");
         }
         repository.update(id, request.note(), request.verdict(), request.rating());
+    }
+
+    /** 0 (no rating) to 5 in half stars. */
+    static boolean validRating(BigDecimal rating) {
+        BigDecimal halves = rating.multiply(BigDecimal.TWO);
+        return rating.signum() >= 0 && rating.compareTo(BigDecimal.valueOf(5)) <= 0 && halves.stripTrailingZeros().scale() <= 0;
     }
 
     @PutMapping("/order")
