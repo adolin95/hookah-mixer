@@ -1,5 +1,5 @@
 // The "Покупки" tab: scan what the shop has in stock, then ask Claude what to buy to go with home or a slot.
-import {$, api, copy, el, isOpen, sendJson} from './core.js';
+import {$, api, copy, el, homeButton, isOpen, sendJson} from './core.js';
 
 const form = $('#shop-form');
 const slotSelect = form.elements.slot;
@@ -44,17 +44,36 @@ function pickCard({offer, reason, mixes}) {
             el('div', {className: 'notes'}, [tobacco?.notes, tobacco?.strength].filter(Boolean).join(' · ')),
             el('div', {className: 'shop-price'}, price(offer.packs)),
             el('p', {className: 'shop-reason'}, reason),
-            mixes.length ? el('ul', {className: 'shop-mixes'}, ...mixes.map(mix => el('li', {}, mix))) : null));
+            mixes.length ? el('ul', {className: 'shop-mixes'}, ...mixes.map(mix => el('li', {}, mix))) : null,
+            tobacco ? addHome(tobacco) : el('p', {className: 'notes'}, 'Цього смаку ще немає в каталозі: онови каталог, щоб додати його додому.')));
 }
 
-function showPicks(picks) {
+/** Adds a bought flavour to "Мої смаки"; pressed again, takes it back off. */
+function addHome(tobacco) {
+    const label = () => tobacco.onMain ? '✓ Є вдома' : '+ До моїх смаків';
+    const button = homeButton(tobacco, () => {
+        button.textContent = label();
+        localStorage.setItem('shopPicks', JSON.stringify(picks));
+    }, label());
+    button.classList.add('shop-home');
+    return el('div', {className: 'shop-actions'}, button);
+}
+
+let picks = [];
+
+function showPicks(shown) {
+    picks = shown;
     $('#shop-list').replaceChildren(...picks.map(pickCard));
 }
 
-export function showShop() {
+export async function showShop() {
     loadSlotChoice();
     watchScan();
-    showPicks(JSON.parse(localStorage.getItem('shopPicks') || '[]'));
+    const saved = JSON.parse(localStorage.getItem('shopPicks') || '[]');
+    // the picks are kept in the browser; whether a flavour is at home may have changed since
+    const home = new Set((await api('/shelves/MAIN')).map(tobacco => tobacco.id));
+    saved.forEach(({offer}) => offer.tobacco && (offer.tobacco.onMain = home.has(offer.tobacco.id)));
+    if (isOpen('shop')) showPicks(saved);
 }
 
 const request = () => ({slotId: slotSelect.value ? Number(slotSelect.value) : null, wish: wish.value});

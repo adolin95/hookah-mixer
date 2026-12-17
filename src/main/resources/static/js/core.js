@@ -73,17 +73,9 @@ export async function copy(text) {
     }
 }
 
-/** extra: more buttons for the row, for example "Прибрати" in a slot. */
-export function tobaccoRow(tobacco, {onChange, extra = []} = {}) {
-    const profile = el('div', {className: 'profile'});
-    for (const [key, label] of Object.entries(SCALES)) {
-        if (tobacco[key] == null) continue;
-        const meter = el('meter', {max: 5, value: tobacco[key], title: `${tobacco[key]} з 5`});
-        meter.setAttribute('aria-label', label);
-        profile.append(el('span', {}, label), meter);
-    }
-
-    const home = el('button', {}, 'Є вдома');
+/** Toggles whether a flavour is at home ("Мої смаки"). */
+export function homeButton(tobacco, onChange, label = 'Є вдома') {
+    const home = el('button', {}, label);
     home.setAttribute('aria-pressed', tobacco.onMain);
     home.onclick = async () => {
         home.disabled = true;
@@ -98,6 +90,20 @@ export function tobaccoRow(tobacco, {onChange, extra = []} = {}) {
             home.disabled = false;
         }
     };
+    return home;
+}
+
+/** extra: more buttons for the row, for example "Прибрати" in a slot. */
+export function tobaccoRow(tobacco, {onChange, extra = []} = {}) {
+    const profile = el('div', {className: 'profile'});
+    for (const [key, label] of Object.entries(SCALES)) {
+        if (tobacco[key] == null) continue;
+        const meter = el('meter', {max: 5, value: tobacco[key], title: `${tobacco[key]} з 5`});
+        meter.setAttribute('aria-label', label);
+        profile.append(el('span', {}, label), meter);
+    }
+
+    const home = homeButton(tobacco, onChange);
 
     return el('article', {className: 'tobacco'},
         el('img', {src: tobacco.imageUrl || 'data:,', alt: '', loading: 'lazy'}),
