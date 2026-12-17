@@ -1,5 +1,5 @@
 // The "Мікси" tab: what to mix from, strength, wish, and the suggested mixes.
-import {$, api, copy, el, sendJson, slotLabel} from './core.js';
+import {$, api, copy, el, sendJson, showLoading, slotLabel} from './core.js';
 import {loadVerdicts, verdictButtons} from './verdicts.js';
 import {telegramButton} from './share.js';
 
@@ -72,14 +72,14 @@ form.onsubmit = async event => {
     event.preventDefault();
     const button = form.querySelector('button.primary');
     button.disabled = true;
-    $('#mix-message').textContent = 'Підбираю мікси, це може тривати до хвилини…';
+    const stop = showLoading($('#mix-message'), 'Підбираю мікси, це може тривати до хвилини…');
     try {
         const mixes = await postMixForm('/mixes');
         localStorage.setItem('mixes', JSON.stringify(mixes));
         showMixes(mixes);
-        $('#mix-message').textContent = '';
+        stop();
     } catch (error) {
-        $('#mix-message').textContent = error.message;
+        stop(error.message);
     } finally {
         button.disabled = false;
     }

@@ -72,6 +72,17 @@ nav { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .message { color: var(--muted); }
 .message:empty { display: none; }
+.message.loading { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.loading-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.scan-state { display: flex; align-items: center; gap: 8px; }
+.spinner[hidden] { display: none; }
+.spinner {
+    flex: none; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 .toolbar input { flex: 1 1 260px; }

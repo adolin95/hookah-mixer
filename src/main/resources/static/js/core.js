@@ -59,6 +59,25 @@ export function strengthWord(mix) {
 
 export const reportError = error => alert(error.message);
 
+/**
+ * Shows a spinner, the text and the seconds spent in a message element while a slow request runs.
+ * Returns a function that stops it and shows the given text instead (or nothing).
+ */
+export function showLoading(message, text) {
+    const started = Date.now();
+    const seconds = el('span', {className: 'loading-time'});
+    const tick = () => seconds.textContent = ` ${Math.round((Date.now() - started) / 1000)} с`;
+    tick();
+    const timer = setInterval(tick, 1000);
+    message.replaceChildren(el('span', {className: 'spinner'}), text, seconds);
+    message.classList.add('loading');
+    return (done = '') => {
+        clearInterval(timer);
+        message.classList.remove('loading');
+        message.textContent = done;
+    };
+}
+
 export async function copy(text) {
     try {
         await navigator.clipboard.writeText(text);

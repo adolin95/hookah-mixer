@@ -1,5 +1,5 @@
 // The "Покупки" tab: scan what the shop has in stock, then ask Claude what to buy to go with home or a slot.
-import {$, api, copy, el, homeButton, isOpen, sendJson} from './core.js';
+import {$, api, copy, el, homeButton, isOpen, sendJson, showLoading} from './core.js';
 
 const form = $('#shop-form');
 const slotSelect = form.elements.slot;
@@ -11,6 +11,7 @@ const DATE = new Intl.DateTimeFormat('uk-UA', {day: 'numeric', month: 'long', ho
 async function watchScan(method = 'GET') {
     const {scan, stock} = await api('/shop' + (method === 'POST' ? '/scan' : ''), {method});
     $('#scan-start').disabled = scan.running;
+    $('#scan-spinner').hidden = !scan.running;
     $('#scan-status').textContent = scan.running
         ? `Сканую: сторінка ${scan.pages}, у наявності ${scan.found} пачок…`
         : (stock.packs
@@ -97,14 +98,14 @@ form.onsubmit = async event => {
     event.preventDefault();
     const button = form.querySelector('button.primary');
     button.disabled = true;
-    $('#shop-message').textContent = 'Підбираю покупки, це може тривати кілька хвилин…';
+    const stop = showLoading($('#shop-message'), 'Підбираю покупки, зазвичай пів хвилини–хвилина…');
     try {
         const picks = await sendJson('/shop/picks', 'POST', request());
         localStorage.setItem('shopPicks', JSON.stringify(picks));
         showPicks(picks);
-        $('#shop-message').textContent = '';
+        stop();
     } catch (error) {
-        $('#shop-message').textContent = error.message;
+        stop(error.message);
     } finally {
         button.disabled = false;
     }

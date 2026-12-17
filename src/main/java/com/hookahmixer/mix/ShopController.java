@@ -80,7 +80,8 @@ public class ShopController {
         try {
             List<ShoppingPick> picks = advisor.advise(offers, owned, savedMixes.findAll(), wish(request));
             if (picks.isEmpty()) {
-                throw new IllegalStateException("Не вдалося підібрати покупки, спробуй ще раз");
+                throw new IllegalStateException("Під це побажання в наявності нічого не знайшлося, або Claude переплутав товари."
+                        + " Спробуй ще раз або переформулюй побажання");
             }
             return picks;
         } catch (UnauthorizedException e) {

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -116,21 +117,36 @@ public class ShopAdvisor {
         return String.join("\n\n", skill.strip(), describe(offers), describeOwned(owned, history), request(wish), CHAT_FORMAT);
     }
 
-    /** Drops picks of unknown offers and repeated picks. */
+    /**
+     * Finds the offer of each pick by id, or by name when Claude got the id wrong (it once answered 0).
+     * Drops picks it cannot find and repeated picks.
+     */
     static List<ShoppingPick> toPicks(ShoppingDraft draft, List<Offer> offers) {
         Map<Long, Offer> byId = offers.stream().collect(Collectors.toMap(Offer::id, Function.identity()));
+        Map<String, Offer> byName = offers.stream()
+                .collect(Collectors.toMap(offer -> nameKey(offer.name()), Function.identity(), (first, second) -> first));
         Set<Long> seen = new HashSet<>();
-        return draft.picks().stream()
-                .filter(pick -> {
-                    boolean valid = byId.containsKey(pick.offerId()) && seen.add(pick.offerId());
-                    if (!valid) {
-                        log.warn("Dropped an invalid pick: {}", pick);
-                    }
-                    return valid;
-                })
-                .map(pick -> new ShoppingPick(byId.get(pick.offerId()), pick.reason(),
-                        pick.mixes() == null ? List.of() : pick.mixes()))
-                .toList();
+        List<ShoppingPick> picks = new ArrayList<>();
+        for (ShoppingDraft.Pick pick : draft.picks()) {
+            Offer offer = byId.get(pick.offerId());
+            if (offer == null && pick.name() != null) {
+                offer = byName.get(nameKey(pick.name()));
+                if (offer != null) {
+                    log.info("Pick {} found by name: {}", pick.offerId(), offer.name());
+                }
+            }
+            if (offer == null || !seen.add(offer.id())) {
+                log.warn("Dropped an invalid pick: {}", pick);
+                continue;
+            }
+            picks.add(new ShoppingPick(offer, pick.reason(), pick.mixes() == null ? List.of() : pick.mixes()));
+        }
+        return picks;
+    }
+
+    /** Case, spaces and punctuation do not count when a name is compared. */
+    private static String nameKey(String name) {
+        return name.toLowerCase(Locale.ROOT).replace('ё', 'е').replaceAll("[\\s\\p{Punct}«»’ʼ]", "");
     }
 
     static String describe(List<Offer> offers) {

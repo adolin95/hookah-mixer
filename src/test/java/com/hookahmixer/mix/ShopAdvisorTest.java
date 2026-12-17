@@ -16,15 +16,23 @@ class ShopAdvisorTest {
     void keepsOnlyKnownOffersOnce() {
         List<Offer> offers = List.of(offer(1, "Unity Cola"), offer(2, "Darkside Supernova"));
         ShoppingDraft draft = new ShoppingDraft(List.of(
-                new ShoppingDraft.Pick(2, "Холод", List.of("Darkside Supernova 10% + Unity Cola 90%")),
-                new ShoppingDraft.Pick(7, "Немає в магазині", List.of()),
-                new ShoppingDraft.Pick(2, "Повтор", List.of()),
-                new ShoppingDraft.Pick(1, "Кола", null)));
+                new ShoppingDraft.Pick(2, "Darkside Supernova", "Холод", List.of("Darkside Supernova 10% + Unity Cola 90%")),
+                new ShoppingDraft.Pick(7, "Немає в магазині", "Вигадане", List.of()),
+                new ShoppingDraft.Pick(2, "Darkside Supernova", "Повтор", List.of()),
+                new ShoppingDraft.Pick(1, "Unity Cola", "Кола", null)));
 
         List<ShoppingPick> picks = ShopAdvisor.toPicks(draft, offers);
 
         assertThat(picks).extracting(pick -> pick.offer().id()).containsExactly(2L, 1L);
         assertThat(picks.get(1).mixes()).isEmpty();
+    }
+
+    @Test
+    void findsAPickWithAWrongIdByName() {
+        List<Offer> offers = List.of(offer(1, "Unity Cola"), offer(2, "Чайна суміш Space Tea Green (Грін)"));
+        ShoppingDraft draft = new ShoppingDraft(List.of(new ShoppingDraft.Pick(0, "чайна суміш space tea green (грін) ", "Чай", List.of())));
+
+        assertThat(ShopAdvisor.toPicks(draft, offers)).extracting(pick -> pick.offer().id()).containsExactly(2L);
     }
 
     @Test
