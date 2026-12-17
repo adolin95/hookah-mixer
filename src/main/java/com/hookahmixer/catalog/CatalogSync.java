@@ -141,10 +141,15 @@ public class CatalogSync {
         Map<String, List<String>> byFlavour = new LinkedHashMap<>();
         for (String url : sitemap) {
             if (url.contains("/tabak-dlya-kalyana/") && url.endsWith(".html")) {
-                String slug = url.substring(url.lastIndexOf('/') + 1, url.length() - ".html".length());
-                byFlavour.computeIfAbsent(PACK_WEIGHT.matcher(slug).replaceFirst(""), key -> new ArrayList<>()).add(url);
+                byFlavour.computeIfAbsent(flavourSlug(url), key -> new ArrayList<>()).add(url);
             }
         }
         return byFlavour.values();
+    }
+
+    /** The last part of a product address without the pack weight: the same for every pack of a flavour. */
+    static String flavourSlug(String url) {
+        String slug = url.substring(url.lastIndexOf('/') + 1).replaceFirst("\\.html$", "");
+        return PACK_WEIGHT.matcher(slug).replaceFirst("");
     }
 }

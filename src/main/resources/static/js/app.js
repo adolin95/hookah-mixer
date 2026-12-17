@@ -2,6 +2,7 @@
 import {$, reportError} from './core.js';
 import {showCatalog, showShelf} from './catalog.js';
 import {showMixesTab} from './mixes.js';
+import {showShop} from './shop.js';
 import {showSlots} from './slots.js';
 import {showRejected, showSaved} from './verdicts.js';
 
@@ -11,6 +12,7 @@ const TABS = {
     experiments: showSlots,
     saved: showSaved,
     rejected: showRejected,
+    shop: showShop,
     catalog: showCatalog,
 };
 

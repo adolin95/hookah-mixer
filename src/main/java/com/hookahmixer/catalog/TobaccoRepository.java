@@ -74,6 +74,13 @@ public class TobaccoRepository {
                 .query(Tobacco.class).list();
     }
 
+    public List<Tobacco> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SELECT + "WHERE t.id IN (:ids) ORDER BY t.id").param("ids", ids).query(Tobacco.class).list();
+    }
+
     public List<Brand> brands() {
         return jdbc.sql("""
                         SELECT brand AS name,

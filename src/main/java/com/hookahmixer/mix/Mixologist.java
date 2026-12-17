@@ -142,13 +142,17 @@ public class Mixologist {
 
     private static String describe(List<Tobacco> inStock) {
         return inStock.stream()
-                .map(t -> ("id=%d | %s | ноти: %s | солодкість %s, кислотність %s, пряність %s, свіжість %s"
-                        + " | міцність %s (%s) | жаростійкість: %s")
-                        .formatted(t.id(), t.name(), orUnknown(t.notes()),
-                                orUnknown(t.sweetness()), orUnknown(t.sourness()),
-                                orUnknown(t.spiciness()), orUnknown(t.freshness()),
-                                orUnknown(t.strengthLevel()), orUnknown(t.strength()), orUnknown(t.heatResistance())))
+                .map(t -> "id=%d | %s".formatted(t.id(), profile(t)))
                 .collect(Collectors.joining("\n", "У наявності (смакові шкали від 0 до 5):\n", ""));
+    }
+
+    /** Name, notes and scales of a tobacco, as one line of a prompt. */
+    static String profile(Tobacco t) {
+        return "%s | ноти: %s | солодкість %s, кислотність %s, пряність %s, свіжість %s | міцність %s (%s) | жаростійкість: %s"
+                .formatted(t.name(), orUnknown(t.notes()),
+                        orUnknown(t.sweetness()), orUnknown(t.sourness()),
+                        orUnknown(t.spiciness()), orUnknown(t.freshness()),
+                        orUnknown(t.strengthLevel()), orUnknown(t.strength()), orUnknown(t.heatResistance()));
     }
 
     private static Object orUnknown(Object value) {

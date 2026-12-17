@@ -1,5 +1,5 @@
 // The "Мікси" tab: what to mix from, strength, wish, and the suggested mixes.
-import {$, api, el, sendJson, slotLabel} from './core.js';
+import {$, api, copy, el, sendJson, slotLabel} from './core.js';
 import {loadVerdicts, verdictButtons} from './verdicts.js';
 import {telegramButton} from './share.js';
 
@@ -45,20 +45,6 @@ function postMixForm(path) {
         wish: data.get('wish'),
         strength: Number(data.get('strength')),
     });
-}
-
-async function copy(text) {
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch {
-        // some embedded browsers deny the clipboard API but allow copying a selection
-        const area = el('textarea', {value: text});
-        document.body.append(area);
-        area.select();
-        const copied = document.execCommand('copy');
-        area.remove();
-        if (!copied) throw new Error('Браузер не дозволив копіювання');
-    }
 }
 
 slotSelect.onchange = () => localStorage.setItem('mixSlot', slotSelect.value);

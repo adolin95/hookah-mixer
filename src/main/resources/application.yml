@@ -27,6 +27,8 @@ spring:
 
 aladin:
   sitemap-url: https://aladinkyiv.com/sitemap-ua.xml
+  # the tobacco listing, read page by page to see what is in stock
+  stock-url: https://aladinkyiv.com/ua/tabak-dlya-kalyana/
   # pause between page requests, so the shop is not overloaded
   delay: 250ms
   # pages read more recently than this are skipped, so an interrupted sync can be resumed

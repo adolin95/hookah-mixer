@@ -59,6 +59,20 @@ export function strengthWord(mix) {
 
 export const reportError = error => alert(error.message);
 
+export async function copy(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch {
+        // some embedded browsers deny the clipboard API but allow copying a selection
+        const area = el('textarea', {value: text});
+        document.body.append(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        if (!copied) throw new Error('Браузер не дозволив копіювання');
+    }
+}
+
 /** extra: more buttons for the row, for example "Прибрати" in a slot. */
 export function tobaccoRow(tobacco, {onChange, extra = []} = {}) {
     const profile = el('div', {className: 'profile'});

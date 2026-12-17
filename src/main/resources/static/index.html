@@ -20,6 +20,7 @@
         <button data-tab="experiments">Експерименти</button>
         <button data-tab="saved">Збережені</button>
         <button data-tab="rejected">Не підходять</button>
+        <button data-tab="shop">Покупки</button>
         <button data-tab="catalog">Каталог</button>
     </nav>
 </header>
@@ -116,6 +117,28 @@
         <div class="section-actions"><button id="rejected-add">+ Мікс, який не підходить</button></div>
         <p id="rejected-empty" class="message">Тут поки порожньо. Натисни ✕ на міксі, який не підходить.</p>
         <div id="rejected-list"></div>
+    </section>
+
+    <section id="shop" hidden>
+        <p class="message">Спершу проскануй магазин Aladin: так видно, що зараз є в наявності. Потім Claude підбере,
+            що з цього докупити до твоїх смаків.</p>
+        <div class="sync">
+            <span id="scan-status" role="status"></span>
+            <button id="scan-start">Сканувати магазин</button>
+        </div>
+        <form id="shop-form">
+            <label class="source">До чого докуповуємо
+                <select name="slot"><option value="">Мої смаки</option></select>
+            </label>
+            <textarea name="wish" rows="3" maxlength="1000" aria-label="Побажання до покупок"
+                      placeholder="Побажання, можна не писати: 5 міцного тютюну (краще Unity), 3 чайні суміші і 2 на свій вибір"></textarea>
+            <div class="form-buttons">
+                <button class="primary">Що докупити</button>
+                <button type="button" id="shop-copy">Скопіювати промпт</button>
+            </div>
+        </form>
+        <p id="shop-message" class="message" role="status"></p>
+        <div id="shop-list"></div>
     </section>
 
     <section id="catalog" hidden>
